@@ -13,6 +13,9 @@ import {
   Receipt,
   Lightbulb,
   Languages,
+  Share2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { BillScan } from '../types';
 import {
@@ -48,6 +51,8 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzedBillResult | null>(null);
   const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [copiedBill, setCopiedBill] = useState(false);
+  const [langMode, setLangMode] = useState<'both' | 'en' | 'ur'>('both');
 
   const hasEnvKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
 
@@ -122,6 +127,40 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
   const handleKeySave = (val: string) => {
     setGeminiKey(val);
     saveSessionGeminiKey(val);
+  };
+
+  const buildBillShareText = () => {
+    if (!result) return '';
+    return [
+      `⚡ Bijli Buddy — Bill Explained (${result.billing_month})`,
+      `💰 Total: ${formatPKR(result.total_amount_pkr)}`,
+      `🔌 Units: ${result.units_consumed} kWh`,
+      result.due_date ? `📅 Due Date: ${result.due_date}` : '',
+      '',
+      langMode !== 'ur' ? `Summary: ${result.summary_simple}` : '',
+      langMode !== 'en' && result.raw_breakdown.roman_urdu_summary
+        ? `Roman Urdu: ${result.raw_breakdown.roman_urdu_summary}`
+        : '',
+      '',
+      `Explained with Bijli Buddy: https://bijli-buddy-three.vercel.app`,
+    ]
+      .filter((line) => line !== undefined && line !== null && line !== '')
+      .join('\n');
+  };
+
+  const handleCopyBill = async () => {
+    try {
+      await navigator.clipboard.writeText(buildBillShareText());
+      setCopiedBill(true);
+      setTimeout(() => setCopiedBill(false), 2500);
+    } catch {
+      setError('Could not copy automatically.');
+    }
+  };
+
+  const handleWhatsAppBill = () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(buildBillShareText())}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -302,11 +341,52 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                     {result.billing_month}
                   </p>
                 </div>
-                {result.raw_breakdown.is_demo && (
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">
-                    Sample Bill
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {result.raw_breakdown.is_demo && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">
+                      Sample Bill
+                    </span>
+                  )}
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+                    {([
+                      { id: 'both', label: 'Both' },
+                      { id: 'en', label: 'EN' },
+                      { id: 'ur', label: 'Urdu' },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.id}
+                        onClick={() => setLangMode(opt.id)}
+                        className={`rounded-md px-2 py-1 transition ${
+                          langMode === opt.id
+                            ? 'bg-white text-emerald-700 shadow-xs'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={handleCopyBill}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                    title="Copy explanation"
+                  >
+                    {copiedBill ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedBill ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    onClick={handleWhatsAppBill}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
+                    title="Share on WhatsApp"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </button>
+                </div>
               </div>
 
               {/* Key Numbers */}
@@ -338,18 +418,20 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
               </div>
 
               {/* Plain English Summary */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Simple Summary
+              {langMode !== 'ur' && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Simple Summary (English)
+                  </div>
+                  <p className="text-sm leading-relaxed text-slate-800">
+                    {result.summary_simple}
+                  </p>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-800">
-                  {result.summary_simple}
-                </p>
-              </div>
+              )}
 
               {/* Roman Urdu Summary */}
-              {result.raw_breakdown.roman_urdu_summary && (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+              {langMode !== 'en' && result.raw_breakdown.roman_urdu_summary && (
+                <div className={`${langMode === 'both' ? 'mt-3' : ''} rounded-xl border border-emerald-200 bg-emerald-50/70 p-4`}>
                   <div className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
                     <Languages className="h-3.5 w-3.5" /> Aasaan Roman Urdu Mein
                   </div>

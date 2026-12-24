@@ -14,6 +14,9 @@ import {
   Loader2,
   ShieldCheck,
   Info,
+  Share2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { Area, LoadSheddingSlot, OutageReminder } from '../types';
 import {
@@ -56,6 +59,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [minutesBefore, setMinutesBefore] = useState<number>(15);
   const [savingReminder, setSavingReminder] = useState(false);
   const [notifFeedback, setNotifFeedback] = useState<string | null>(null);
+  const [copiedSchedule, setCopiedSchedule] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
   // Keep live clock ticking every minute
@@ -148,6 +152,38 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       setNotifFeedback(`In-app alert: ${body}`);
     }
     setTimeout(() => setNotifFeedback(null), 5000);
+  };
+
+  const buildScheduleShareText = () => {
+    const areaLabel = currentArea ? `${currentArea.name}, ${currentArea.city}` : 'Karachi';
+    const lines =
+      areaSlots.length > 0
+        ? areaSlots.map(
+            (s) => `• ${formatTime12h(s.start_time)} – ${formatTime12h(s.end_time)} (${formatDuration(getSlotDurationMinutes(s))})`
+          )
+        : ['• No scheduled outages today'];
+    return [
+      `⚡ Bijli Buddy — Load-Shedding Schedule`,
+      `📍 ${areaLabel}`,
+      ...lines,
+      `Total Outage: ${formatDuration(totalOutageMins)}`,
+      `Check live: https://bijli-buddy-three.vercel.app`,
+    ].join('\n');
+  };
+
+  const handleCopySchedule = async () => {
+    try {
+      await navigator.clipboard.writeText(buildScheduleShareText());
+      setCopiedSchedule(true);
+      setTimeout(() => setCopiedSchedule(false), 2500);
+    } catch {
+      setNotifFeedback('Could not copy automatically.');
+    }
+  };
+
+  const handleWhatsAppSchedule = () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(buildScheduleShareText())}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const categoryBadgeColor = (cat: string | null) => {
@@ -380,15 +416,39 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     : 'Daily Karachi load-shedding timings'}
                 </p>
               </div>
-              {currentArea?.category && (
-                <span
-                  className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${categoryBadgeColor(
-                    currentArea.category
-                  )}`}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  {currentArea.category} Feeder
-                </span>
+              {!loadingSchedule && currentArea && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {currentArea.category && (
+                    <span
+                      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${categoryBadgeColor(
+                        currentArea.category
+                      )}`}
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {currentArea.category} Feeder
+                    </span>
+                  )}
+                  <button
+                    onClick={handleCopySchedule}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    title="Copy schedule"
+                  >
+                    {copiedSchedule ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedSchedule ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    onClick={handleWhatsAppSchedule}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                    title="Share on WhatsApp"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </button>
+                </div>
               )}
             </div>
 
