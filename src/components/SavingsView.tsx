@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Leaf,
   PiggyBank,
+  Zap,
 } from 'lucide-react';
 import type { Appliance } from '../types';
 import {
@@ -77,6 +78,10 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
       {/* Savings Hero */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 via-teal-700 to-slate-900 p-6 text-white shadow-lg sm:p-7">
         <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
+        <Zap
+          className="pointer-events-none absolute -bottom-8 -right-6 h-48 w-48 -rotate-12 text-white/[0.06]"
+          fill="currentColor"
+        />
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-300/15 blur-2xl" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -180,7 +185,7 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
                 <button
                   key={rec.id}
                   onClick={() => toggleRec(rec.id)}
-                  className={`group flex h-full flex-col justify-between rounded-2xl border p-5 text-left shadow-sm transition ${
+                  className={`card-lift group flex h-full flex-col justify-between rounded-2xl border p-5 text-left shadow-sm transition ${
                     checked
                       ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20'
                       : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-md'

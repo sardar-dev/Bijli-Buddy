@@ -168,6 +168,10 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-6 text-white shadow-lg sm:p-7">
         <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
+        <Zap
+          className="pointer-events-none absolute -bottom-8 -right-6 h-48 w-48 -rotate-12 text-white/[0.06]"
+          fill="currentColor"
+        />
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-400/20 blur-2xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

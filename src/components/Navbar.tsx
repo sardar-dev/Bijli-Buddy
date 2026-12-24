@@ -68,22 +68,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
+        <div className="brand-top-bar w-full" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand */}
           <button
             onClick={() => onSelectTab('schedule')}
             className="group flex items-center gap-2.5 text-left focus:outline-none"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20 transition group-hover:scale-105">
-              <Zap className="h-5 w-5 text-amber-300" fill="currentColor" />
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-slate-900 text-white shadow-md shadow-emerald-600/25 ring-1 ring-emerald-400/30 transition group-hover:-rotate-3 group-hover:scale-105">
+              <Zap className="h-5 w-5 text-lime-300" fill="currentColor" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">
                   Bijli Buddy
                 </span>
-                <span className="hidden rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 sm:inline-block">
-                  Karachi
+                <span className="hidden items-center gap-1 rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 sm:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-soft-pulse" />
+                  KHI Live
                 </span>
               </div>
               <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block">

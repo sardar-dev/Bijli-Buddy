@@ -209,7 +209,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         }`}
       >
         <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+        {/* Signature decorative lightning watermark */}
+        <Zap
+          className="pointer-events-none absolute -bottom-8 -right-6 h-52 w-52 -rotate-12 text-white/[0.06]"
+          fill="currentColor"
+        />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-lime-300/15 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-amber-300/10 blur-2xl" />
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
