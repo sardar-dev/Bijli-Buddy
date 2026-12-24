@@ -141,7 +141,7 @@ export function getDemoBillAnalysis(fileName?: string): AnalyzedBillResult {
       `Cutting just 19 units next month (less than 1 hour of AC/day) will drop you into a cheaper slab!` +
       (fileName ? ` (Demo preview generated for "${fileName}" — add a Gemini API key for live reading.)` : ''),
     raw_breakdown: {
-      energy_charges: 'Rs. 13,660',
+      energy_charges: 'Rs. 14,060',
       fuel_adjustment: 'Rs. 1,420',
       taxes_and_surcharges: 'Rs. 3,160',
       fixed_charges: 'Rs. 600',
