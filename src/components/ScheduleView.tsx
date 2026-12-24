@@ -172,6 +172,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             : 'bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900'
         }`}
       >
+        <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-amber-300/10 blur-2xl" />
 

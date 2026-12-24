@@ -135,15 +135,16 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
       {/* Summary KPI Row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-emerald-100">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:col-span-2 lg:col-span-1">
+          <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
+          <div className="relative flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-emerald-100">
             <span>Estimated Monthly Bill</span>
             <Zap className="h-4 w-4 text-amber-300" fill="currentColor" />
           </div>
-          <div className="tabular-nums mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <div className="relative tabular-nums mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {formatPKR(estimate.totalBill)}
           </div>
-          <div className="mt-1.5 text-xs text-emerald-100/90">
+          <div className="relative mt-1.5 text-xs text-emerald-100/90">
             Includes est. FPA, GST, duty &amp; fixed charges
           </div>
         </div>

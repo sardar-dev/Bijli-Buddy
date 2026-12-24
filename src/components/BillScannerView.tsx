@@ -128,6 +128,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
     <div className="space-y-6">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-6 text-white shadow-lg sm:p-7">
+        <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-400/20 blur-2xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -191,7 +192,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
 
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40"
+              className="bg-dots-soft group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-300/70 bg-emerald-50/30 px-4 py-8 text-center transition hover:border-emerald-500 hover:bg-emerald-50/60"
             >
               {previewUrl ? (
                 <img

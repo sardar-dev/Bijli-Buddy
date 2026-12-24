@@ -76,6 +76,7 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
     <div className="space-y-6">
       {/* Savings Hero */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 via-teal-700 to-slate-900 p-6 text-white shadow-lg sm:p-7">
+        <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-300/15 blur-2xl" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
