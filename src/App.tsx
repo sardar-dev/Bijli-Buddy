@@ -1,0 +1,398 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { AlertCircle, Zap } from 'lucide-react';
+import { supabase } from './lib/supabase';
+import { DEFAULT_DEMO_APPLIANCES } from './lib/energy';
+import type {
+  AppTab,
+  Area,
+  Appliance,
+  BillScan,
+  LoadSheddingSlot,
+  OutageReminder,
+  Profile,
+} from './types';
+import { Navbar } from './components/Navbar';
+import { AuthModal } from './components/AuthModal';
+import { ScheduleView } from './components/ScheduleView';
+import { CalculatorView } from './components/CalculatorView';
+import { SavingsView } from './components/SavingsView';
+import { BillScannerView } from './components/BillScannerView';
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('schedule');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // Auth & profile
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  // Public data (loads without login)
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [schedules, setSchedules] = useState<LoadSheddingSlot[]>([]);
+  const [loadingSchedule, setLoadingSchedule] = useState(true);
+  const [selectedAreaName, setSelectedAreaName] = useState<string>('Gulshan-e-Iqbal');
+  const [globalError, setGlobalError] = useState<string | null>(null);
+
+  // User data (synced to Supabase when logged in; demo/local fallback when guest)
+  const [appliances, setAppliances] = useState<Appliance[]>(DEFAULT_DEMO_APPLIANCES);
+  const [reminders, setReminders] = useState<OutageReminder[]>([]);
+  const [billScans, setBillScans] = useState<BillScan[]>([]);
+  const [monthlyBudget, setMonthlyBudget] = useState<number>(15000);
+
+  // Load public Karachi areas & load-shedding schedules
+  const loadPublicSchedule = useCallback(async () => {
+    setLoadingSchedule(true);
+    setGlobalError(null);
+    try {
+      const [areasRes, slotsRes] = await Promise.all([
+        supabase.from('areas').select('id, name, city, feeder_name, category').order('name'),
+        supabase
+          .from('load_shedding_schedules')
+          .select('id, area_id, day_of_week, start_time, end_time, notes')
+          .order('start_time'),
+      ]);
+
+      if (areasRes.error) throw areasRes.error;
+      if (slotsRes.error) throw slotsRes.error;
+
+      const loadedAreas = (areasRes.data || []) as Area[];
+      setAreas(loadedAreas);
+      setSchedules((slotsRes.data || []) as LoadSheddingSlot[]);
+
+      if (loadedAreas.length > 0) {
+        setSelectedAreaName((prev) =>
+          loadedAreas.some((a) => a.name === prev) ? prev : loadedAreas[0].name
+        );
+      }
+    } catch (err: unknown) {
+      console.error('Failed to load schedule:', err);
+      const msg = err instanceof Error ? err.message : 'Unable to fetch schedule from Supabase.';
+      setGlobalError(msg);
+    } finally {
+      setLoadingSchedule(false);
+    }
+  }, []);
+
+  // Load logged-in user's private data from Supabase
+  const loadUserData = useCallback(async (currentUser: User) => {
+    try {
+      const [profileRes, appRes, remRes, scanRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle(),
+        supabase
+          .from('appliances')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('outage_reminders')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('bill_scans')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false }),
+      ]);
+
+      if (profileRes.data) {
+        const p = profileRes.data as Profile;
+        setProfile(p);
+        if (p.selected_area) setSelectedAreaName(p.selected_area);
+        if (p.monthly_budget_pkr) setMonthlyBudget(p.monthly_budget_pkr);
+      }
+
+      if (appRes.data) {
+        const userApps = appRes.data as Appliance[];
+        // If brand new user has zero appliances, start them with empty list (they can quick-add)
+        setAppliances(userApps);
+      }
+
+      if (remRes.data) setReminders(remRes.data as OutageReminder[]);
+      if (scanRes.data) setBillScans(scanRes.data as BillScan[]);
+    } catch (err) {
+      console.error('Failed to load user data:', err);
+    }
+  }, []);
+
+  // Init schedule + auth listener
+  useEffect(() => {
+    loadPublicSchedule();
+
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data.session?.user ?? null;
+      setUser(u);
+      if (u) loadUserData(u);
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const u = session?.user ?? null;
+      setUser(u);
+      if (u) {
+        loadUserData(u);
+      } else {
+        setProfile(null);
+        setReminders([]);
+        setBillScans([]);
+        setMonthlyBudget(15000);
+        setAppliances(DEFAULT_DEMO_APPLIANCES);
+      }
+    });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+    };
+  }, [loadPublicSchedule, loadUserData]);
+
+  // Handlers
+  const handleSelectArea = async (areaName: string) => {
+    setSelectedAreaName(areaName);
+    if (user) {
+      await supabase
+        .from('profiles')
+        .update({ selected_area: areaName, updated_at: new Date().toISOString() })
+        .eq('id', user.id);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+  };
+
+  // Reminders CRUD
+  const handleAddReminder = async (area: Area, minutesBefore: number) => {
+    if (!user) return;
+    const existing = reminders.find(
+      (r) => r.area_id === area.id || r.area_name === area.name
+    );
+
+    if (existing) {
+      const { data, error } = await supabase
+        .from('outage_reminders')
+        .update({ minutes_before: minutesBefore, enabled: true })
+        .eq('id', existing.id)
+        .select()
+        .single();
+      if (!error && data) {
+        setReminders((prev) => prev.map((r) => (r.id === existing.id ? (data as OutageReminder) : r)));
+      }
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('outage_reminders')
+      .insert({
+        user_id: user.id,
+        area_id: area.id,
+        area_name: area.name,
+        minutes_before: minutesBefore,
+        enabled: true,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setReminders((prev) => [data as OutageReminder, ...prev]);
+    }
+  };
+
+  const handleToggleReminder = async (reminder: OutageReminder) => {
+    if (!user) return;
+    const nextEnabled = !reminder.enabled;
+    setReminders((prev) =>
+      prev.map((r) => (r.id === reminder.id ? { ...r, enabled: nextEnabled } : r))
+    );
+    await supabase
+      .from('outage_reminders')
+      .update({ enabled: nextEnabled })
+      .eq('id', reminder.id);
+  };
+
+  const handleDeleteReminder = async (id: string) => {
+    if (!user) return;
+    setReminders((prev) => prev.filter((r) => r.id !== id));
+    await supabase.from('outage_reminders').delete().eq('id', id);
+  };
+
+  // Appliances CRUD
+  const handleAddAppliance = async (item: Omit<Appliance, 'id'>) => {
+    if (!user) {
+      setAppliances((prev) => [{ ...item, id: `local-${Date.now()}-${Math.random()}` }, ...prev]);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('appliances')
+      .insert({
+        user_id: user.id,
+        name: item.name,
+        category: item.category,
+        watts: item.watts,
+        quantity: item.quantity,
+        hours_per_day: item.hours_per_day,
+        days_per_month: item.days_per_month,
+        is_active: item.is_active,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setAppliances((prev) => [data as Appliance, ...prev]);
+    }
+  };
+
+  const handleUpdateAppliance = async (item: Appliance) => {
+    setAppliances((prev) => prev.map((a) => (a.id === item.id ? item : a)));
+    if (!user || item.id.startsWith('local-') || item.id.startsWith('demo-')) return;
+
+    await supabase
+      .from('appliances')
+      .update({
+        quantity: item.quantity,
+        hours_per_day: item.hours_per_day,
+        days_per_month: item.days_per_month,
+        is_active: item.is_active,
+      })
+      .eq('id', item.id);
+  };
+
+  const handleDeleteAppliance = async (id: string) => {
+    setAppliances((prev) => prev.filter((a) => a.id !== id));
+    if (!user || id.startsWith('local-') || id.startsWith('demo-')) return;
+
+    await supabase.from('appliances').delete().eq('id', id);
+  };
+
+  const handleUpdateBudget = async (budget: number) => {
+    setMonthlyBudget(budget);
+    if (user) {
+      await supabase
+        .from('profiles')
+        .update({ monthly_budget_pkr: budget, updated_at: new Date().toISOString() })
+        .eq('id', user.id);
+    }
+  };
+
+  // Bill Scans CRUD
+  const handleSaveScan = async (scan: Omit<BillScan, 'id' | 'created_at'>) => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from('bill_scans')
+      .insert({
+        user_id: user.id,
+        billing_month: scan.billing_month,
+        units_consumed: scan.units_consumed,
+        total_amount_pkr: scan.total_amount_pkr,
+        due_date: scan.due_date,
+        summary_simple: scan.summary_simple,
+        raw_breakdown: scan.raw_breakdown,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setBillScans((prev) => [data as BillScan, ...prev]);
+    }
+  };
+
+  const handleDeleteScan = async (id: string) => {
+    if (!user) return;
+    setBillScans((prev) => prev.filter((s) => s.id !== id));
+    await supabase.from('bill_scans').delete().eq('id', id);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        user={user}
+        profile={profile}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onSignOut={handleSignOut}
+      />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {globalError && (
+          <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{globalError}</span>
+          </div>
+        )}
+
+        {activeTab === 'schedule' && (
+          <ScheduleView
+            areas={areas}
+            schedules={schedules}
+            loadingSchedule={loadingSchedule}
+            selectedAreaName={selectedAreaName}
+            onSelectArea={handleSelectArea}
+            reminders={reminders}
+            isLoggedIn={Boolean(user)}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onAddReminder={handleAddReminder}
+            onToggleReminder={handleToggleReminder}
+            onDeleteReminder={handleDeleteReminder}
+          />
+        )}
+
+        {activeTab === 'calculator' && (
+          <CalculatorView
+            appliances={appliances}
+            monthlyBudget={monthlyBudget}
+            isLoggedIn={Boolean(user)}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onAddAppliance={handleAddAppliance}
+            onUpdateAppliance={handleUpdateAppliance}
+            onDeleteAppliance={handleDeleteAppliance}
+            onUpdateBudget={handleUpdateBudget}
+            onGoToSavings={() => setActiveTab('savings')}
+          />
+        )}
+
+        {activeTab === 'savings' && (
+          <SavingsView
+            appliances={appliances}
+            onGoToCalculator={() => setActiveTab('calculator')}
+          />
+        )}
+
+        {activeTab === 'scanner' && (
+          <BillScannerView
+            billScans={billScans}
+            isLoggedIn={Boolean(user)}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onSaveScan={handleSaveScan}
+            onDeleteScan={handleDeleteScan}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
+          <div className="flex items-center gap-1.5 font-semibold text-slate-700">
+            <Zap className="h-3.5 w-3.5 text-emerald-600" fill="currentColor" />
+            Bijli Buddy · CodeStorm Hack Day Karachi
+          </div>
+          <div>
+            Task 5 of 6: Power at Home · Powered by Supabase &amp; Google Gemini
+          </div>
+        </div>
+      </footer>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={() => {
+          supabase.auth.getUser().then(({ data }) => {
+            if (data.user) loadUserData(data.user);
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;
+
