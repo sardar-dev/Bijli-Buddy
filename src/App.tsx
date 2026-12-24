@@ -366,63 +366,65 @@ export function App() {
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-8 md:pb-10">
         {globalError && (
-          <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div className="animate-fade-up mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-sm font-medium text-rose-800 shadow-sm">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{globalError}</span>
           </div>
         )}
 
-        {activeTab === 'schedule' && (
-          <ScheduleView
-            areas={areas}
-            schedules={schedules}
-            loadingSchedule={loadingSchedule}
-            selectedAreaName={selectedAreaName}
-            onSelectArea={handleSelectArea}
-            reminders={reminders}
-            isLoggedIn={Boolean(user)}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onAddReminder={handleAddReminder}
-            onToggleReminder={handleToggleReminder}
-            onDeleteReminder={handleDeleteReminder}
-          />
-        )}
+        <div key={activeTab} className="animate-fade-up">
+          {activeTab === 'schedule' && (
+            <ScheduleView
+              areas={areas}
+              schedules={schedules}
+              loadingSchedule={loadingSchedule}
+              selectedAreaName={selectedAreaName}
+              onSelectArea={handleSelectArea}
+              reminders={reminders}
+              isLoggedIn={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onAddReminder={handleAddReminder}
+              onToggleReminder={handleToggleReminder}
+              onDeleteReminder={handleDeleteReminder}
+            />
+          )}
 
-        {activeTab === 'calculator' && (
-          <CalculatorView
-            appliances={appliances}
-            monthlyBudget={monthlyBudget}
-            isLoggedIn={Boolean(user)}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onAddAppliance={handleAddAppliance}
-            onUpdateAppliance={handleUpdateAppliance}
-            onDeleteAppliance={handleDeleteAppliance}
-            onUpdateBudget={handleUpdateBudget}
-            onGoToSavings={() => setActiveTab('savings')}
-          />
-        )}
+          {activeTab === 'calculator' && (
+            <CalculatorView
+              appliances={appliances}
+              monthlyBudget={monthlyBudget}
+              isLoggedIn={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onAddAppliance={handleAddAppliance}
+              onUpdateAppliance={handleUpdateAppliance}
+              onDeleteAppliance={handleDeleteAppliance}
+              onUpdateBudget={handleUpdateBudget}
+              onGoToSavings={() => setActiveTab('savings')}
+            />
+          )}
 
-        {activeTab === 'savings' && (
-          <SavingsView
-            appliances={appliances}
-            onGoToCalculator={() => setActiveTab('calculator')}
-          />
-        )}
+          {activeTab === 'savings' && (
+            <SavingsView
+              appliances={appliances}
+              onGoToCalculator={() => setActiveTab('calculator')}
+            />
+          )}
 
-        {activeTab === 'scanner' && (
-          <BillScannerView
-            billScans={billScans}
-            isLoggedIn={Boolean(user)}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onSaveScan={handleSaveScan}
-            onDeleteScan={handleDeleteScan}
-          />
-        )}
+          {activeTab === 'scanner' && (
+            <BillScannerView
+              billScans={billScans}
+              isLoggedIn={Boolean(user)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onSaveScan={handleSaveScan}
+              onDeleteScan={handleDeleteScan}
+            />
+          )}
+        </div>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500">
+      <footer className="hidden border-t border-slate-200/70 bg-white/70 py-5 text-center text-xs text-slate-500 backdrop-blur md:block">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
           <div className="flex items-center gap-1.5 font-semibold text-slate-700">
             <Zap className="h-3.5 w-3.5 text-emerald-600" fill="currentColor" />

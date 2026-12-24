@@ -134,37 +134,37 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       )}
 
       {/* Summary KPI Row */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div className="rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-emerald-100">
             <span>Estimated Monthly Bill</span>
             <Zap className="h-4 w-4 text-amber-300" fill="currentColor" />
           </div>
-          <div className="mt-2 font-display text-3xl font-extrabold tracking-tight">
+          <div className="tabular-nums mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {formatPKR(estimate.totalBill)}
           </div>
-          <div className="mt-1 text-xs text-emerald-100">
-            Includes est. FPA, GST, duty & fixed charges
+          <div className="mt-1.5 text-xs text-emerald-100/90">
+            Includes est. FPA, GST, duty &amp; fixed charges
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <span>Monthly Units & Slab</span>
+            <span>Monthly Units &amp; Slab</span>
             <Gauge className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="mt-2 font-display text-3xl font-extrabold text-slate-900">
+          <div className="tabular-nums mt-2 font-display text-3xl font-extrabold text-slate-900">
             {estimate.totalUnits} <span className="text-base font-semibold text-slate-500">kWh</span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
               {estimate.currentSlab.label}
             </span>
-            <span>~Rs. {estimate.effectiveRate}/unit</span>
+            <span className="tabular-nums">~Rs. {estimate.effectiveRate}/unit</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
             <span>Monthly Budget</span>
             {!editingBudget ? (

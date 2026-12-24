@@ -21,7 +21,12 @@ interface NavbarProps {
   onSignOut: () => void;
 }
 
-const TABS: { id: AppTab; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const TABS: {
+  id: AppTab;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
   { id: 'schedule', label: 'Load-Shedding', shortLabel: 'Schedule', icon: CalendarClock },
   { id: 'calculator', label: 'Bill Estimator', shortLabel: 'Bill Est.', icon: Calculator },
   { id: 'savings', label: 'Top Savings', shortLabel: 'Savings', icon: TrendingDown },
@@ -40,33 +45,96 @@ export const Navbar: React.FC<NavbarProps> = ({
     profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        {/* Brand */}
-        <button
-          onClick={() => onSelectTab('schedule')}
-          className="flex items-center gap-2.5 text-left"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
-            <Zap className="h-5 w-5 text-amber-300" fill="currentColor" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">
-                Bijli Buddy
-              </span>
-              <span className="hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 sm:inline-block">
-                Karachi
-              </span>
+    <>
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Brand */}
+          <button
+            onClick={() => onSelectTab('schedule')}
+            className="group flex items-center gap-2.5 text-left focus:outline-none"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20 transition group-hover:scale-105">
+              <Zap className="h-5 w-5 text-amber-300" fill="currentColor" />
             </div>
-            <p className="hidden text-xs text-slate-500 sm:block">
-              Power at home · Save time & money
-            </p>
-          </div>
-        </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">
+                  Bijli Buddy
+                </span>
+                <span className="hidden rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 sm:inline-block">
+                  Karachi
+                </span>
+              </div>
+              <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
+                Power at home · Save time &amp; money
+              </p>
+            </div>
+          </button>
 
-        {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 rounded-xl bg-slate-100 p-1 md:flex">
+          {/* Desktop Segmented Nav */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 md:flex"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => onSelectTab(tab.id)}
+                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all ${
+                    active
+                      ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200/80'
+                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${active ? 'text-emerald-600' : ''}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Auth */}
+          <div className="flex shrink-0 items-center gap-2">
+            {user ? (
+              <>
+                <div className="hidden items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 py-1.5 text-sm sm:flex">
+                  <UserIcon className="h-4 w-4 text-emerald-600" />
+                  <span className="max-w-[120px] truncate font-semibold text-emerald-900">
+                    {displayName}
+                  </span>
+                </div>
+                <button
+                  onClick={onSignOut}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:text-sm"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={onOpenAuth}
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-teal-700 sm:px-4 sm:text-sm"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>Login</span>
+                <span className="hidden sm:inline">/ Sign Up</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Fixed Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-2 pt-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] backdrop-blur-xl md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -74,70 +142,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={tab.id}
                 onClick={() => onSelectTab(tab.id)}
-                className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-bold transition-all ${
                   active
-                    ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200/70'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60'
+                    : 'text-slate-500 active:scale-95'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
+                <Icon className={`h-4 w-4 ${active ? 'text-emerald-600' : ''}`} />
+                <span className="truncate">{tab.shortLabel}</span>
               </button>
             );
           })}
-        </nav>
-
-        {/* Auth */}
-        <div className="flex items-center gap-2">
-          {user ? (
-            <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm sm:flex">
-                <UserIcon className="h-4 w-4 text-emerald-600" />
-                <span className="max-w-[130px] truncate font-medium text-slate-700">
-                  {displayName}
-                </span>
-              </div>
-              <button
-                onClick={onSignOut}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:text-sm"
-                title="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Logout</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={onOpenAuth}
-              className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>Login / Sign Up</span>
-            </button>
-          )}
         </div>
-      </div>
-
-      {/* Mobile Nav */}
-      <nav className="grid grid-cols-4 border-t border-slate-100 bg-white px-2 py-1.5 md:hidden">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onSelectTab(tab.id)}
-              className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition ${
-                active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.shortLabel}</span>
-            </button>
-          );
-        })}
       </nav>
-    </header>
+    </>
   );
 };
-

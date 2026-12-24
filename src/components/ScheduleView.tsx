@@ -208,26 +208,28 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-xl bg-white/15 px-4 py-3 backdrop-blur">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/75">
-                Daily Outage
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
+                Outage
               </div>
-              <div className="mt-0.5 text-xl font-bold">
+              <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
                 {formatDuration(totalOutageMins)}
               </div>
             </div>
-            <div className="rounded-xl bg-white/15 px-4 py-3 backdrop-blur">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/75">
-                Slots Today
+            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
+                Slots
               </div>
-              <div className="mt-0.5 text-xl font-bold">{areaSlots.length}</div>
+              <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
+                {areaSlots.length}
+              </div>
             </div>
-            <div className="rounded-xl bg-white/15 px-4 py-3 backdrop-blur">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/75">
-                Local Time
+            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
+                Time
               </div>
-              <div className="mt-0.5 text-xl font-bold">
+              <div className="tabular-nums mt-0.5 text-sm font-extrabold sm:text-xl">
                 {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
               </div>
             </div>

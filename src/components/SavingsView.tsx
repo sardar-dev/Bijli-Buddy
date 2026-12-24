@@ -104,19 +104,21 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-xl bg-white/15 px-4 py-3 backdrop-blur">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/75">
+          <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+            <div className="rounded-xl border border-white/15 bg-white/15 px-3.5 py-3 backdrop-blur sm:px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
                 Current Est.
               </div>
-              <div className="mt-0.5 text-xl font-bold">{formatPKR(baseBill.totalBill)}</div>
+              <div className="tabular-nums mt-0.5 text-lg font-bold sm:text-xl">
+                {formatPKR(baseBill.totalBill)}
+              </div>
             </div>
             <ArrowRight className="hidden h-5 w-5 text-white/60 sm:block" />
-            <div className="rounded-xl bg-emerald-400/25 px-4 py-3 ring-1 ring-emerald-300/40 backdrop-blur">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-100">
+            <div className="rounded-xl bg-emerald-400/25 px-3.5 py-3 ring-1 ring-emerald-300/40 backdrop-blur sm:px-4">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-100 sm:text-[11px]">
                 New Est.
               </div>
-              <div className="mt-0.5 text-xl font-extrabold text-white">
+              <div className="tabular-nums mt-0.5 text-lg font-extrabold text-white sm:text-xl">
                 {formatPKR(appliedIds.length > 0 ? projectedBill.totalBill : baseBill.totalBill)}
               </div>
             </div>

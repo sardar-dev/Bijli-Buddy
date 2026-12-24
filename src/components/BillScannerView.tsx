@@ -300,12 +300,12 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
               </div>
 
               {/* Key Numbers */}
-              <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-emerald-50 p-3.5 ring-1 ring-emerald-100">
+              <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                <div className="col-span-2 rounded-xl bg-emerald-50 p-3.5 ring-1 ring-emerald-100 sm:col-span-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
                     <Receipt className="h-3.5 w-3.5" /> Total Amount
                   </div>
-                  <div className="mt-1 text-xl font-extrabold text-emerald-950">
+                  <div className="tabular-nums mt-1 text-xl font-extrabold text-emerald-950">
                     {formatPKR(result.total_amount_pkr)}
                   </div>
                 </div>
@@ -313,7 +313,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                     <Zap className="h-3.5 w-3.5 text-amber-500" /> Units Used
                   </div>
-                  <div className="mt-1 text-xl font-extrabold text-slate-900">
+                  <div className="tabular-nums mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">
                     {result.units_consumed} kWh
                   </div>
                 </div>
@@ -321,7 +321,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                     <Calendar className="h-3.5 w-3.5 text-rose-500" /> Due Date
                   </div>
-                  <div className="mt-1 text-base font-bold text-slate-900">
+                  <div className="tabular-nums mt-1 text-sm font-bold text-slate-900 sm:text-base">
                     {result.due_date || 'Not detected'}
                   </div>
                 </div>
