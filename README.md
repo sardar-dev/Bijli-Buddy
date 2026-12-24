@@ -15,7 +15,7 @@ A smart home energy helper that helps Karachi families plan around load-shedding
 - **Frontend:** Vite + React 19 + TypeScript + Tailwind CSS v4
 - **Icons:** Lucide React
 - **Backend / Auth / DB:** Supabase (`@supabase/supabase-js`)
-- **AI Vision:** Google Gemini API (`gemini-2.0-flash`)
+- **AI Vision:** Google Gemini API (`gemini-3.8-flash`)
 
 ## Getting Started
 

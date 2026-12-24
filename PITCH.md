@@ -19,7 +19,7 @@
    - Show the plain-English explanation, **Aasaan Roman Urdu** summary, itemized breakdown, and saved Supabase history.
 
 ## 3. Tech Stack (15 sec)
-> "Built with **React 19 + Vite + TypeScript + Tailwind CSS**, backed by **Supabase** (Auth, Postgres, strict Row Level Security, and auto-profile triggers), and powered by **Google Gemini 2.0 Flash** for bill photo understanding."
+> "Built with **React 19 + Vite + TypeScript + Tailwind CSS**, backed by **Supabase** (Auth, Postgres, strict Row Level Security, and auto-profile triggers), and powered by **Google Gemini 3.8 Flash** for bill photo understanding."
 
 ## 4. Closing (15 sec)
 > "With Bijli Buddy, families don't just react to load-shedding and high bills — they **plan ahead**, **understand every rupee**, and **save thousands every year**. Thank you!"

@@ -7,7 +7,7 @@ Use this file to give any AI assistant (Muse AI, Gemini, Antigravity, etc.) full
 - **Event:** CodeStorm — Hack Day Karachi (Task 5 of 6: *Power at Home*)
 - **Frontend:** Vite 6 + React 19 + TypeScript + Tailwind CSS v4 + Lucide React
 - **Backend / Auth / DB:** Supabase (`@supabase/supabase-js`)
-- **AI Vision:** Google Gemini API (`gemini-2.0-flash`)
+- **AI Vision:** Google Gemini API (`gemini-3.8-flash`)
 
 ## Hard Rules (Do NOT Violate)
 1. **Do NOT recreate or drop Supabase tables.** All 6 tables (`profiles`, `areas`, `load_shedding_schedules`, `appliances`, `outage_reminders`, `bill_scans`), triggers, indexes, GRANTs, and RLS policies are already live.

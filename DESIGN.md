@@ -49,7 +49,7 @@ flowchart LR
   User["Karachi Family (Browser)"] --> UI["Bijli Buddy Web App\n(React 19 + Vite + Tailwind v4)"]
   UI -->|"Public Read (anon)"| SupaPub["Supabase Postgres\nareas & load_shedding_schedules"]
   UI -->|"Auth + RLS (user_id)"| SupaPriv["Supabase Auth & Postgres\nprofiles, appliances,\noutage_reminders, bill_scans"]
-  UI -->|"Optional Bill Photo\n(REST API)"| Gemini["Google Gemini API\n(gemini-2.0-flash)"]
+  UI -->|"Optional Bill Photo\n(REST API)"| Gemini["Google Gemini API\n(gemini-3.8-flash)"]
   UI -->|"Outage Alerts"| Notif["Browser Notification API"]
 ```
 
@@ -103,7 +103,7 @@ All tables live in `public` with **Row Level Security (RLS)** enabled:
   $$\text{Monthly kWh} = \frac{\text{Watts} \times \text{Qty} \times \text{Hours/Day} \times \text{Days/Month}}{1000}$$
   Applies progressive residential slab tiers (`1–100` up to `700+` units) plus illustrative FPA, fixed charges, electricity duty, and GST.
 - **Savings Ranker (`src/lib/energy.ts`):** Evaluates appliance-specific rules (AC inverter upgrade, 26°C habit, sleep timer, DC ceiling fans, geyser runtime, batch ironing, pump auto-cutoff, fridge coils, slab drop) and recalculates bill delta so savings reflect real slab reductions.
-- **Gemini Bill Reader (`src/lib/gemini.ts`):** Encodes uploaded photo to Base64, sends a structured JSON prompt to `gemini-2.0-flash`, parses response, and gracefully falls back to a clearly labeled Demo Mode if no API key is set.
+- **Gemini Bill Reader (`src/lib/gemini.ts`):** Encodes uploaded photo to Base64, sends a structured JSON prompt to `gemini-3.8-flash`, parses response, and gracefully falls back to a clearly labeled Demo Mode if no API key is set.
 
 ---
 
