@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AlertCircle, Zap } from 'lucide-react';
 import { supabase } from './lib/supabase';
@@ -39,6 +39,22 @@ export function App() {
   const [reminders, setReminders] = useState<OutageReminder[]>([]);
   const [billScans, setBillScans] = useState<BillScan[]>([]);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(15000);
+  const updateTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  const showError = useCallback((msg: string) => {
+    setGlobalError(msg);
+    setTimeout(() => {
+      setGlobalError((curr) => (curr === msg ? null : curr));
+    }, 6000);
+  }, []);
+
+  // Clean up any pending debounced timers on unmount
+  useEffect(() => {
+    const timers = updateTimersRef.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
 
   // Load public Karachi areas & load-shedding schedules
   const loadPublicSchedule = useCallback(async () => {
@@ -149,10 +165,12 @@ export function App() {
   const handleSelectArea = async (areaName: string) => {
     setSelectedAreaName(areaName);
     if (user) {
-      await supabase
+      setProfile((prev) => (prev ? { ...prev, selected_area: areaName } : prev));
+      const { error } = await supabase
         .from('profiles')
         .update({ selected_area: areaName, updated_at: new Date().toISOString() })
         .eq('id', user.id);
+      if (error) showError(`Could not save area preference: ${error.message}`);
     }
   };
 
@@ -174,7 +192,11 @@ export function App() {
         .eq('id', existing.id)
         .select()
         .single();
-      if (!error && data) {
+      if (error) {
+        showError(`Could not update reminder: ${error.message}`);
+        return;
+      }
+      if (data) {
         setReminders((prev) => prev.map((r) => (r.id === existing.id ? (data as OutageReminder) : r)));
       }
       return;
@@ -192,7 +214,11 @@ export function App() {
       .select()
       .single();
 
-    if (!error && data) {
+    if (error) {
+      showError(`Could not save reminder: ${error.message}`);
+      return;
+    }
+    if (data) {
       setReminders((prev) => [data as OutageReminder, ...prev]);
     }
   };
@@ -203,16 +229,18 @@ export function App() {
     setReminders((prev) =>
       prev.map((r) => (r.id === reminder.id ? { ...r, enabled: nextEnabled } : r))
     );
-    await supabase
+    const { error } = await supabase
       .from('outage_reminders')
       .update({ enabled: nextEnabled })
       .eq('id', reminder.id);
+    if (error) showError(`Could not toggle reminder: ${error.message}`);
   };
 
   const handleDeleteReminder = async (id: string) => {
     if (!user) return;
     setReminders((prev) => prev.filter((r) => r.id !== id));
-    await supabase.from('outage_reminders').delete().eq('id', id);
+    const { error } = await supabase.from('outage_reminders').delete().eq('id', id);
+    if (error) showError(`Could not delete reminder: ${error.message}`);
   };
 
   // Appliances CRUD
@@ -237,40 +265,60 @@ export function App() {
       .select()
       .single();
 
-    if (!error && data) {
+    if (error) {
+      showError(`Could not add appliance: ${error.message}`);
+      return;
+    }
+    if (data) {
       setAppliances((prev) => [data as Appliance, ...prev]);
     }
   };
 
+  // Debounced DB update prevents request floods while dragging sliders
   const handleUpdateAppliance = async (item: Appliance) => {
     setAppliances((prev) => prev.map((a) => (a.id === item.id ? item : a)));
     if (!user || item.id.startsWith('local-') || item.id.startsWith('demo-')) return;
 
-    await supabase
-      .from('appliances')
-      .update({
-        quantity: item.quantity,
-        hours_per_day: item.hours_per_day,
-        days_per_month: item.days_per_month,
-        is_active: item.is_active,
-      })
-      .eq('id', item.id);
+    if (updateTimersRef.current[item.id]) {
+      clearTimeout(updateTimersRef.current[item.id]);
+    }
+
+    updateTimersRef.current[item.id] = setTimeout(async () => {
+      const { error } = await supabase
+        .from('appliances')
+        .update({
+          quantity: item.quantity,
+          hours_per_day: item.hours_per_day,
+          days_per_month: item.days_per_month,
+          is_active: item.is_active,
+        })
+        .eq('id', item.id);
+      if (error) showError(`Could not save appliance update: ${error.message}`);
+      delete updateTimersRef.current[item.id];
+    }, 300);
   };
 
   const handleDeleteAppliance = async (id: string) => {
+    if (updateTimersRef.current[id]) {
+      clearTimeout(updateTimersRef.current[id]);
+      delete updateTimersRef.current[id];
+    }
     setAppliances((prev) => prev.filter((a) => a.id !== id));
     if (!user || id.startsWith('local-') || id.startsWith('demo-')) return;
 
-    await supabase.from('appliances').delete().eq('id', id);
+    const { error } = await supabase.from('appliances').delete().eq('id', id);
+    if (error) showError(`Could not delete appliance: ${error.message}`);
   };
 
   const handleUpdateBudget = async (budget: number) => {
     setMonthlyBudget(budget);
     if (user) {
-      await supabase
+      setProfile((prev) => (prev ? { ...prev, monthly_budget_pkr: budget } : prev));
+      const { error } = await supabase
         .from('profiles')
         .update({ monthly_budget_pkr: budget, updated_at: new Date().toISOString() })
         .eq('id', user.id);
+      if (error) showError(`Could not save budget: ${error.message}`);
     }
   };
 
@@ -291,7 +339,11 @@ export function App() {
       .select()
       .single();
 
-    if (!error && data) {
+    if (error) {
+      showError(`Could not save bill scan: ${error.message}`);
+      return;
+    }
+    if (data) {
       setBillScans((prev) => [data as BillScan, ...prev]);
     }
   };
@@ -299,7 +351,8 @@ export function App() {
   const handleDeleteScan = async (id: string) => {
     if (!user) return;
     setBillScans((prev) => prev.filter((s) => s.id !== id));
-    await supabase.from('bill_scans').delete().eq('id', id);
+    const { error } = await supabase.from('bill_scans').delete().eq('id', id);
+    if (error) showError(`Could not delete bill scan: ${error.message}`);
   };
 
   return (
@@ -385,9 +438,7 @@ export function App() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onSuccess={() => {
-          supabase.auth.getUser().then(({ data }) => {
-            if (data.user) loadUserData(data.user);
-          });
+          // onAuthStateChange listener automatically hydrates user data
         }}
       />
     </div>

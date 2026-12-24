@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   UploadCloud,
   Sparkles,
@@ -51,12 +51,27 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
 
   const hasEnvKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
 
+  // Revoke object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   const handleFileChange = (file: File | null) => {
     if (!file) return;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
     setError(null);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
+  };
+
+  const handleClearFile = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleAnalyze = async (forceDemo = false) => {
@@ -199,10 +214,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
               <div className="mt-2.5 flex items-center justify-between text-xs text-slate-600">
                 <span className="truncate font-medium">{selectedFile.name}</span>
                 <button
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setPreviewUrl(null);
-                  }}
+                  onClick={handleClearFile}
                   className="font-semibold text-rose-600 hover:underline"
                 >
                   Remove

@@ -317,9 +317,9 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           </div>
                           <input
                             type="range"
-                            min={0.5}
+                            min={0.1}
                             max={24}
-                            step={0.5}
+                            step={0.1}
                             value={a.hours_per_day}
                             onChange={(e) =>
                               onUpdateAppliance({

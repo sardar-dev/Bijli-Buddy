@@ -39,10 +39,12 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
   };
 
   const selectedUnitsSaved = useMemo(() => {
-    return recommendations
-      .filter((r) => appliedIds.includes(r.id))
+    const raw = recommendations
+      .filter((r) => appliedIds.includes(r.id) && r.id !== 'slab-drop')
       .reduce((sum, r) => sum + r.unitsSaved, 0);
-  }, [recommendations, appliedIds]);
+    // Avoid unrealistic over-subtraction when stacking overlapping tips
+    return Math.min(baseBill.totalUnits * 0.65, raw);
+  }, [recommendations, appliedIds, baseBill.totalUnits]);
 
   const projectedBill = useMemo(() => {
     const newUnits = Math.max(0, baseBill.totalUnits - selectedUnitsSaved);
@@ -51,7 +53,12 @@ export const SavingsView: React.FC<SavingsViewProps> = ({
 
   const totalSavedPKR = Math.max(0, baseBill.totalBill - projectedBill.totalBill);
   const potentialMaxPKR = useMemo(() => {
-    const allUnits = recommendations.reduce((sum, r) => sum + r.unitsSaved, 0);
+    const allUnits = Math.min(
+      baseBill.totalUnits * 0.65,
+      recommendations
+        .filter((r) => r.id !== 'slab-drop')
+        .reduce((sum, r) => sum + r.unitsSaved, 0)
+    );
     const minBill = calculateBillFromUnits(Math.max(0, baseBill.totalUnits - allUnits));
     return Math.max(0, baseBill.totalBill - minBill.totalBill);
   }, [recommendations, baseBill]);
