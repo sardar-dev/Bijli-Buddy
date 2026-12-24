@@ -181,16 +181,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    statusInfo.status === 'off'
+                    loadingSchedule
+                      ? 'bg-white/70 animate-soft-pulse'
+                      : statusInfo.status === 'off'
                       ? 'bg-rose-200 animate-soft-pulse'
                       : statusInfo.status === 'soon'
                       ? 'bg-amber-200 animate-soft-pulse'
                       : 'bg-emerald-200 animate-soft-pulse'
                   }`}
                 />
-                {statusInfo.label}
+                {loadingSchedule ? 'Loading Schedule' : statusInfo.label}
               </span>
-              {currentArea && (
+              {!loadingSchedule && currentArea && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur">
                   <MapPin className="h-3.5 w-3.5" />
                   {currentArea.name}, {currentArea.city}
@@ -203,7 +205,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-white/85 sm:text-base">
               {loadingSchedule
-                ? 'Fetching live Karachi area schedules from Supabase...'
+                ? 'Fetching today’s Karachi area power schedule...'
                 : statusInfo.detail}
             </p>
           </div>
@@ -214,7 +216,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 Outage
               </div>
               <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
-                {formatDuration(totalOutageMins)}
+                {loadingSchedule ? '—' : formatDuration(totalOutageMins)}
               </div>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
@@ -222,7 +224,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 Slots
               </div>
               <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
-                {areaSlots.length}
+                {loadingSchedule ? '—' : areaSlots.length}
               </div>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
@@ -286,7 +288,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900">Karachi Areas</h2>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                {areas.length} live
+                {loadingSchedule ? 'Loading...' : `${areas.length} live`}
               </span>
             </div>
 
@@ -363,12 +365,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  {currentArea ? `${currentArea.name} Schedule` : 'Daily Outage Schedule'}
+                  {loadingSchedule
+                    ? 'Daily Outage Schedule'
+                    : currentArea
+                    ? `${currentArea.name} Schedule`
+                    : 'Daily Outage Schedule'}
                 </h2>
                 <p className="text-sm text-slate-500">
-                  {currentArea?.feeder_name
+                  {loadingSchedule
+                    ? 'Loading today’s feeder timings...'
+                    : currentArea?.feeder_name
                     ? `Feeder: ${currentArea.feeder_name}`
-                    : 'Public load-shedding timings loaded from Supabase'}
+                    : 'Daily Karachi load-shedding timings'}
                 </p>
               </div>
               {currentArea?.category && (
@@ -383,7 +391,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               )}
             </div>
 
-            {areaSlots.length === 0 ? (
+            {loadingSchedule ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="h-24 animate-pulse rounded-xl border border-slate-200 bg-slate-100/80 p-4"
+                  />
+                ))}
+              </div>
+            ) : areaSlots.length === 0 ? (
               <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/50 p-6 text-center">
                 <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-600" />
                 <p className="font-semibold text-emerald-900">No outages scheduled!</p>
@@ -459,7 +476,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <span>
-                Schedules shown are sample Karachi feeder slots from your Supabase database. Always keep phones, UPS & water tanks ready before peak afternoon windows.
+                Schedules shown are sample Karachi feeder timings for planning purposes. Always keep phones, UPS &amp; water tanks ready before peak afternoon windows.
               </span>
             </div>
           </div>

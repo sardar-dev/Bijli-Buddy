@@ -31,7 +31,13 @@ export function App() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [schedules, setSchedules] = useState<LoadSheddingSlot[]>([]);
   const [loadingSchedule, setLoadingSchedule] = useState(true);
-  const [selectedAreaName, setSelectedAreaName] = useState<string>('Gulshan-e-Iqbal');
+  const [selectedAreaName, setSelectedAreaName] = useState<string>(() => {
+    try {
+      return localStorage.getItem('bijli_buddy_selected_area') || 'Gulshan-e-Iqbal';
+    } catch {
+      return 'Gulshan-e-Iqbal';
+    }
+  });
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   // User data (synced to Supabase when logged in; demo/local fallback when guest)
@@ -164,6 +170,11 @@ export function App() {
   // Handlers
   const handleSelectArea = async (areaName: string) => {
     setSelectedAreaName(areaName);
+    try {
+      localStorage.setItem('bijli_buddy_selected_area', areaName);
+    } catch {
+      // ignore storage errors
+    }
     if (user) {
       setProfile((prev) => (prev ? { ...prev, selected_area: areaName } : prev));
       const { error } = await supabase
