@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Zap,
   CalendarClock,
@@ -8,6 +8,8 @@ import {
   LogIn,
   LogOut,
   User as UserIcon,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { AppTab, Profile } from '../types';
@@ -43,6 +45,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const displayName =
     profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
+
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.documentElement.classList.contains('dark');
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('bijli_buddy_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark]);
 
   return (
     <>
@@ -96,8 +117,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Auth */}
+          {/* Theme Toggle + Auth */}
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => setIsDark((prev) => !prev)}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDark ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
             {user ? (
               <>
                 <div className="hidden items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 py-1.5 text-sm sm:flex">

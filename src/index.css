@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -103,4 +105,132 @@ input[type="range"] {
 .bg-dots-soft {
   background-image: radial-gradient(rgba(5, 150, 105, 0.14) 1px, transparent 1px);
   background-size: 16px 16px;
+}
+
+/* ===== Dark Mode Surface System ===== */
+html.dark body {
+  background-color: #07100e;
+  background-image:
+    radial-gradient(rgba(52, 211, 153, 0.1) 1px, transparent 1px),
+    radial-gradient(at 10% 0%, rgba(16, 185, 129, 0.14) 0px, transparent 42%),
+    radial-gradient(at 92% 4%, rgba(20, 184, 166, 0.12) 0px, transparent 40%),
+    radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 45%);
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%;
+  color: #e2e8f0;
+}
+
+html.dark header,
+html.dark footer,
+html.dark nav[aria-label="Mobile navigation"] {
+  background-color: rgba(11, 22, 20, 0.88) !important;
+  border-color: rgba(51, 65, 85, 0.7) !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/70 {
+  background-color: #0f1d1b !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60 {
+  background-color: #132522 !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80 {
+  background-color: #18302c !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/30 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/95 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-300 {
+  border-color: rgba(71, 85, 105, 0.55) !important;
+}
+
+html.dark .ring-slate-200,
+html.dark .ring-slate-200\/80 {
+  --tw-ring-color: rgba(71, 85, 105, 0.55) !important;
+}
+
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/80,
+html.dark .border-emerald-300\/70 {
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-emerald-950,
+html.dark .text-emerald-900,
+html.dark .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-emerald-700 {
+  color: #34d399 !important;
+}
+
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+  color: #fda4af !important;
+}
+
+html.dark input:not([type="range"]):not([type="checkbox"]),
+html.dark select {
+  background-color: #0b1614 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(71, 85, 105, 0.65) !important;
+}
+
+html.dark input::placeholder {
+  color: #64748b !important;
+}
+
+html.dark .bg-dots-soft {
+  background-image: radial-gradient(rgba(52, 211, 153, 0.22) 1px, transparent 1px);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
