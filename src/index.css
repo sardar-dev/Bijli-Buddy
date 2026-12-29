@@ -160,6 +160,17 @@ html.dark .hover-card:hover {
   box-shadow: 0 12px 28px -14px rgba(62, 207, 142, 0.18);
 }
 
+/* Diagonal stripes on outage blocks (readable without color) */
+.outage-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.24) 0px,
+    rgba(255, 255, 255, 0.24) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+}
+
 /* ===== Live Ghar Isometric House Animations ===== */
 @keyframes ghar-spin {
   from { transform: rotate(0deg); }
@@ -167,9 +178,6 @@ html.dark .hover-card:hover {
 }
 .ghar-fan-spin {
   animation: ghar-spin 1.15s linear infinite;
-}
-.ghar-fan-slow {
-  animation: ghar-spin 3.4s linear infinite;
 }
 
 @keyframes ghar-gentle-flicker {
@@ -208,6 +216,18 @@ html.dark .hover-card:hover {
 }
 .ac-breeze {
   animation: breeze-drift 2s ease-in-out infinite;
+}
+
+.live-ghar svg * {
+  transition: fill 0.7s ease, stroke 0.7s ease, stop-color 0.7s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghar-fan-spin, .ghar-flicker, .candle-breathe,
+  .star-twinkle, .star-twinkle-delay, .ac-breeze {
+    animation: none !important;
+  }
+  .live-ghar svg * { transition: none; }
 }
 
 /* Page-wide night mood during power outage (layered on top of .dark theme) */
@@ -262,7 +282,6 @@ html[data-power="off"] .bg-white\/70 {
   .bulb-glow-on,
   .bulb-glow-soon,
   .ghar-fan-spin,
-  .ghar-fan-slow,
   .ghar-flicker,
   .candle-breathe,
   .star-twinkle,

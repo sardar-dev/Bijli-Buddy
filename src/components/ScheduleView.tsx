@@ -73,11 +73,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [now, setNow] = useState(() => new Date());
   const prevDarkRef = useRef<boolean | null>(null);
 
-  // Keep live clock ticking every minute
+  // Tick every second when an outage is under 60 min away (or in Soon demo), otherwise every 30s
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60000);
+    const intervalMs = simMode === 'soon' ? 1000 : 10000;
+    const id = setInterval(() => setNow(new Date()), intervalMs);
     return () => clearInterval(id);
-  }, []);
+  }, [simMode]);
 
   const currentArea = useMemo(
     () => areas.find((a) => a.name === selectedAreaName) ?? areas[0] ?? null,
@@ -147,6 +148,25 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const effectiveStatus: 'on' | 'soon' | 'off' =
     simMode === 'real' ? statusInfo.status : simMode;
 
+  // Countdown seconds when next outage is within 60 min
+  const isUnder60Min =
+    !loadingSchedule &&
+    effectiveStatus === 'soon' &&
+    statusInfo.minutesUntilChange !== null;
+
+  const soonCountdownText = useMemo(() => {
+    if (!isUnder60Min || statusInfo.minutesUntilChange === null) return null;
+    const totalSecs = Math.max(
+      0,
+      statusInfo.minutesUntilChange * 60 - effectiveNow.getSeconds()
+    );
+    const m = Math.floor(totalSecs / 60);
+    const s = totalSecs % 60;
+    return `${m}m ${s.toString().padStart(2, '0')}s`;
+  }, [isUnder60Min, statusInfo.minutesUntilChange, effectiveNow]);
+
+  const soonMinsLeft = Math.max(1, statusInfo.minutesUntilChange ?? 0);
+
   const displayLabel =
     simMode === 'off'
       ? 'Demo: Power Outage'
@@ -158,18 +178,36 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   const displayHeadline = loadingSchedule
     ? '—'
+    : soonCountdownText
+    ? soonCountdownText
     : statusInfo.minutesUntilChange !== null
     ? formatDuration(statusInfo.minutesUntilChange)
     : 'All Day';
 
-  const displaySubline =
-    simMode === 'off'
-      ? `Simulated outage · ${statusInfo.detail} (real schedule unchanged)`
-      : simMode === 'soon'
-      ? `Simulated alert · ${statusInfo.detail} (real schedule unchanged)`
-      : loadingSchedule
-      ? 'Fetching today’s Karachi area power schedule...'
-      : statusInfo.detail;
+  const nextStartLabel = statusInfo.nextSlot ? formatTime12h(statusInfo.nextSlot.start_time) : null;
+  const expectedBackLabel = (statusInfo.activeSlot ?? statusInfo.nextSlot)
+    ? formatTime12h((statusInfo.activeSlot ?? statusInfo.nextSlot)!.end_time)
+    : null;
+
+  const plainEnglishLine = loadingSchedule
+    ? 'Fetching today’s Karachi area power schedule...'
+    : effectiveStatus === 'off' && expectedBackLabel
+    ? `Power is off. Expected back at ${expectedBackLabel}.`
+    : nextStartLabel
+    ? effectiveStatus === 'soon'
+      ? `Outage starting soon at ${nextStartLabel}.`
+      : `Power is on. Next load-shedding starts at ${nextStartLabel}.`
+    : 'Power is on. No scheduled outages today.';
+
+  const plainUrduLine = loadingSchedule
+    ? ''
+    : effectiveStatus === 'off' && expectedBackLabel
+    ? `Bijli band hai. ${expectedBackLabel} baje wapas aayegi.`
+    : nextStartLabel
+    ? effectiveStatus === 'soon'
+      ? `Bijli jald band hogi (${nextStartLabel}).`
+      : `Bijli chal rahi hai. Agli load-shedding ${nextStartLabel} par hogi.`
+    : 'Bijli chal rahi hai. Aaj koi scheduled outage nahi hai.';
 
   // Apply existing .dark theme + night effects during outage, restoring user's theme on reset
   useEffect(() => {
@@ -207,9 +245,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     };
   }, [effectiveStatus, onOutageThemeChange]);
 
-  const cycleSimulation = () => {
-    setSimMode((prev) => (prev === 'real' ? 'soon' : prev === 'soon' ? 'off' : 'real'));
-  };
+  const cycleSimulation = undefined;
+  void cycleSimulation;
 
   // End time of the current active outage or the next upcoming outage (uses effectiveNow)
   const powerBackAt = useMemo(() => {
@@ -327,11 +364,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     return currentMinsNow >= end;
   };
 
+  // Format compact short time (e.g. "4:00–5:30 PM") for timeline block labels
+  const formatCompactRange = (start: string, end: string) => {
+    const s = formatTime12h(start).replace(' AM', '').replace(' PM', '');
+    const e = formatTime12h(end);
+    return `${s}–${e}`;
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* 1. Full-Width Compact "Live Ghar" Hero */}
       <div
-        className={`relative overflow-hidden rounded-2xl border px-5 py-4 shadow-sm transition-all duration-700 sm:px-6 sm:py-3.5 ${
+        className={`relative overflow-hidden rounded-2xl border px-4 py-2.5 shadow-sm transition-all duration-700 sm:px-6 sm:py-2 ${
           effectiveStatus === 'off'
             ? 'border-slate-700/80 bg-gradient-to-br from-[#0b1120] via-[#111827] to-[#020617] text-white'
             : effectiveStatus === 'soon'
@@ -340,7 +384,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         }`}
       >
         <div
-          className={`pointer-events-none absolute -right-10 -top-12 h-60 w-60 rounded-full blur-3xl transition-colors duration-700 ${
+          className={`pointer-events-none absolute -right-10 -top-12 h-52 w-52 rounded-full blur-3xl transition-colors duration-700 ${
             effectiveStatus === 'off'
               ? 'bg-indigo-500/20'
               : effectiveStatus === 'soon'
@@ -349,12 +393,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           }`}
         />
 
-        <div className="relative grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-          {/* Left: Status, Very Large Countdown, Demo Simulate Button & Timeline */}
-          <div className="min-w-0 lg:col-span-6 xl:col-span-6">
+        <div className="relative grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-5">
+          {/* Left: Status, Countdown, Plain Lines, DEMO Segmented Control & Timeline */}
+          <div className="order-1 min-w-0 lg:col-span-6">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                   effectiveStatus === 'on'
                     ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
                     : effectiveStatus === 'soon'
@@ -377,69 +421,140 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </span>
               {!loadingSchedule && currentArea && (
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     effectiveStatus === 'on'
                       ? 'border border-slate-200 bg-slate-50 text-slate-700'
                       : 'bg-white/10 text-white/95 backdrop-blur'
                   }`}
                 >
                   <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-                  {currentArea.name}, {currentArea.city}
+                  {currentArea.name}
                 </span>
               )}
-              <button
-                onClick={cycleSimulation}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  simMode !== 'real'
-                    ? 'bg-amber-400 text-slate-950 shadow-sm hover:bg-amber-300'
-                    : 'border border-slate-300/80 bg-white/90 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
+
+              {/* 2. Segmented DEMO control: Live | Soon | Outage */}
+              <div
+                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 ${
+                  effectiveStatus === 'on'
+                    ? 'border-slate-200 bg-slate-100'
+                    : 'border-white/20 bg-white/10 backdrop-blur'
                 }`}
-                title="Preview outage states without changing real schedule data"
+                aria-label="Demo outage simulation"
               >
-                <Sparkles className="h-3 w-3" />
-                {simMode === 'real'
-                  ? 'Demo: Simulate Outage'
-                  : simMode === 'soon'
-                  ? 'Demo: Next → Outage'
-                  : 'Demo: Reset Live'}
-              </button>
+                <span
+                  className={`pl-1 pr-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
+                    effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/75'
+                  }`}
+                >
+                  DEMO
+                </span>
+                {([
+                  { id: 'real', label: 'Live' },
+                  { id: 'soon', label: 'Soon' },
+                  { id: 'off', label: 'Outage' },
+                ] as const).map((opt) => {
+                  const active = simMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSimMode(opt.id)}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                        active
+                          ? opt.id === 'off'
+                            ? 'bg-rose-500 text-white shadow-xs'
+                            : opt.id === 'soon'
+                            ? 'bg-amber-400 text-slate-950 shadow-xs'
+                            : 'bg-emerald-600 text-white shadow-xs'
+                          : effectiveStatus === 'on'
+                          ? 'text-slate-600 hover:bg-white'
+                          : 'text-white/80 hover:bg-white/15'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="mt-3">
-              <div
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/70'
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0">
+              <span
+                className={`text-[11px] font-bold uppercase tracking-wider ${
+                  effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/75'
                 }`}
               >
                 {effectiveStatus === 'off'
-                  ? 'Power expected back in'
+                  ? 'Power back in'
                   : effectiveStatus === 'soon'
-                  ? 'Scheduled outage begins in'
+                  ? 'Outage starts in'
                   : statusInfo.nextSlot
                   ? 'Next outage in'
                   : 'Power status'}
-              </div>
+              </span>
               <h1
-                className={`tabular-nums font-display text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl ${
+                className={`tabular-nums font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl ${
                   effectiveStatus === 'on' ? 'text-slate-900' : 'text-white'
                 }`}
               >
                 {displayHeadline}
               </h1>
             </div>
+
+            {/* 1. Plain English + Roman Urdu status lines */}
             <p
-              className={`mt-1.5 text-sm ${
-                effectiveStatus === 'on' ? 'text-slate-600' : 'text-white/80'
+              className={`mt-1 text-sm font-medium ${
+                effectiveStatus === 'on' ? 'text-slate-800' : 'text-white/95'
               }`}
             >
-              {displaySubline}
+              {plainEnglishLine}
             </p>
+            {plainUrduLine && (
+              <p
+                className={`text-xs ${
+                  effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/75'
+                }`}
+              >
+                {plainUrduLine}
+              </p>
+            )}
 
-            {/* Upgraded Thicker 24-Hour Timeline with Past Dim, "Now" Label & Tooltips */}
+            {/* 5. Soft amber warning banner when under 60 min */}
+            {isUnder60Min && (
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-100/90 px-3 py-1 text-xs font-bold text-amber-950">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                <span>
+                  Outage {soonMinsLeft} min mein. Phone charge kar lo, pani bhar lo.
+                </span>
+              </div>
+            )}
+
+            {/* 6, 7, 8. Upgraded Striped Timeline with Outage Times Above & Legend Below */}
             <div className="relative mt-8">
+              {/* Outage time labels above each red block */}
+              {areaSlots.map((slot) => {
+                const startMins = timeToMinutes(slot.start_time);
+                const centerPct = Math.min(
+                  86,
+                  Math.max(14, ((startMins + getSlotDurationMinutes(slot) / 2) / 1440) * 100)
+                );
+                return (
+                  <span
+                    key={`lbl-${slot.id}`}
+                    style={{ left: `${centerPct}%` }}
+                    className={`pointer-events-none absolute -top-5 hidden -translate-x-1/2 whitespace-nowrap text-[9px] font-bold sm:inline-block ${
+                      effectiveStatus === 'on' ? 'text-rose-700' : 'text-rose-200'
+                    }`}
+                  >
+                    {formatCompactRange(slot.start_time, slot.end_time)}
+                  </span>
+                );
+              })}
+
+              {/* Floating Now pill marker (placed slightly higher to avoid colliding with slot labels) */}
               <div
                 style={{ left: `${Math.min(82, Math.max(18, currentDayPercent))}%` }}
-                className="pointer-events-none absolute -top-6 -translate-x-1/2 whitespace-nowrap"
+                className="pointer-events-none absolute -top-6 -translate-x-1/2 whitespace-nowrap sm:-top-9"
               >
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
                   Now · {formattedNowTime}
@@ -453,6 +568,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     : 'bg-white/15 backdrop-blur'
                 }`}
               >
+                {/* Dim past hours */}
                 <div
                   style={{ width: `${currentDayPercent}%` }}
                   className="pointer-events-none absolute inset-y-0 left-0 bg-slate-900/25"
@@ -472,11 +588,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   const titleText = `${formatTime12h(slot.start_time)} – ${formatTime12h(
                     slot.end_time
                   )} (${formatDuration(getSlotDurationMinutes(slot))}) · ${stateText}`;
-                  const blockClass = `absolute top-0 h-full cursor-pointer transition-all hover:opacity-100 ${
+                  const blockClass = `outage-stripe absolute top-0 h-full cursor-pointer transition-all hover:opacity-100 ${
                     selected
                       ? 'bg-rose-400 ring-2 ring-white'
                       : past
-                      ? 'bg-rose-400/45'
+                      ? 'bg-rose-400/50'
                       : active
                       ? 'bg-rose-600 ring-1 ring-white/60'
                       : 'bg-rose-500'
@@ -536,7 +652,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </div>
 
               <div
-                className={`mt-1.5 flex items-center justify-between text-[11px] font-semibold ${
+                className={`mt-1 flex items-center justify-between text-[10px] font-semibold ${
                   effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/70'
                 }`}
               >
@@ -547,89 +663,103 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 <span>12 AM</span>
               </div>
 
-              {/* Tap-to-view slot details pill (works on mobile & touchscreens) */}
+              {/* 6. Compact legend under the bar */}
+              <div
+                className={`mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium ${
+                  effectiveStatus === 'on' ? 'text-slate-600' : 'text-white/80'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-sm ${
+                      effectiveStatus === 'on' ? 'bg-emerald-200' : 'bg-white/30'
+                    }`}
+                  />
+                  Power on
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="outage-stripe h-2.5 w-3.5 rounded-sm bg-rose-500" />
+                  Scheduled outage
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-1 rounded-full bg-amber-400" />
+                  Now
+                </span>
+              </div>
+
+              {/* Selected tapped outage pill (touch-friendly) */}
               {(() => {
                 const tapped = areaSlots.find((s) => s.id === selectedTimelineSlotId);
-                if (tapped) {
-                  const active = statusInfo.activeSlot?.id === tapped.id;
-                  const next = statusInfo.nextSlot?.id === tapped.id && !active;
-                  const past = !active && !next && isSlotPast(tapped);
-                  const stateText = active ? 'Now' : next ? 'Next' : past ? 'Done' : 'Upcoming';
-                  return (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300/60 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold">
-                      <span className="tabular-nums">
-                        {formatTime12h(tapped.start_time)} – {formatTime12h(tapped.end_time)} ·{' '}
-                        {formatDuration(getSlotDurationMinutes(tapped))} · {stateText}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTimelineSlotId(null)}
-                        className="text-[11px] font-bold underline opacity-85 hover:opacity-100"
-                      >
-                        Close
-                      </button>
-                    </div>
-                  );
-                }
+                if (!tapped) return null;
+                const active = statusInfo.activeSlot?.id === tapped.id;
+                const next = statusInfo.nextSlot?.id === tapped.id && !active;
+                const past = !active && !next && isSlotPast(tapped);
+                const stateText = active ? 'Now' : next ? 'Next' : past ? 'Done' : 'Upcoming';
                 return (
-                  <p
-                    className={`mt-1.5 text-[11px] ${
-                      effectiveStatus === 'on' ? 'text-slate-500' : 'text-white/65'
-                    }`}
-                  >
-                    Tap any red bar on the timeline to inspect outage time.
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300/60 bg-rose-500/15 px-3 py-1 text-xs font-semibold">
+                    <span className="tabular-nums">
+                      {formatTime12h(tapped.start_time)} – {formatTime12h(tapped.end_time)} ·{' '}
+                      {formatDuration(getSlotDurationMinutes(tapped))} · {stateText}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTimelineSlotId(null)}
+                      className="text-[11px] font-bold underline opacity-85 hover:opacity-100"
+                    >
+                      Close
+                    </button>
+                  </div>
                 );
               })()}
             </div>
           </div>
 
-          {/* Right: Live Ghar Isometric Cutaway Karachi Home (~45–50% hero width) */}
-          <div className="flex flex-col items-center justify-center lg:col-span-6 xl:col-span-6">
+          {/* Right: Live Ghar Isometric Cutaway Karachi Home */}
+          <div className="order-2 flex flex-col items-center justify-center lg:col-span-6">
             <LiveGhar status={effectiveStatus} />
           </div>
         </div>
       </div>
 
-      {/* 2. Three Small Equal Stat Cards (White/Dark Surfaces + Small Colored Icons) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="hover-card flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-            <Timer className="h-5 w-5" />
+      {/* 3 & 4. Smaller Compact Equal Stat Cards */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="hover-card flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-sm">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+            <Timer className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Daily Outage
             </div>
-            <div className="tabular-nums font-display text-xl font-extrabold text-slate-900">
+            <div className="tabular-nums font-display text-lg font-extrabold leading-tight text-slate-900">
               {loadingSchedule ? '—' : formatDuration(totalOutageMins)}
             </div>
           </div>
         </div>
 
-        <div className="hover-card flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-            <CalendarClock className="h-5 w-5" />
+        <div className="hover-card flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-sm">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+            <CalendarClock className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Slots Today
             </div>
-            <div className="tabular-nums font-display text-xl font-extrabold text-slate-900">
+            <div className="tabular-nums font-display text-lg font-extrabold leading-tight text-slate-900">
               {loadingSchedule ? '—' : areaSlots.length}
             </div>
           </div>
         </div>
 
-        <div className="hover-card flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-            <Power className="h-5 w-5" />
+        <div className="hover-card flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-sm">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+            <Power className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Power Back At
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              {effectiveStatus === 'off' ? 'Power back at' : 'Outage ends at'}
             </div>
-            <div className="tabular-nums truncate font-display text-xl font-extrabold text-slate-900">
+            <div className="tabular-nums truncate font-display text-lg font-extrabold leading-tight text-slate-900">
               {loadingSchedule ? '—' : powerBackAt}
             </div>
           </div>
@@ -651,6 +781,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                id="karachi-area-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -836,19 +967,51 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         <div>
                           <div
                             className={`tabular-nums text-sm font-bold sm:text-base ${
-                              past ? 'text-slate-500 line-through' : 'text-slate-900'
+                              past ? 'text-slate-500' : 'text-slate-900'
                             }`}
                           >
                             {formatTime12h(slot.start_time)} – {formatTime12h(slot.end_time)}
                           </div>
                           <div className="text-xs text-slate-500">
                             {getDayLabel(slot.day_of_week)} · {formatDuration(dur)}
-                            {slot.notes ? ` · ${slot.notes}` : ''}
+                            {isNext && statusInfo.minutesUntilChange !== null && (
+                              <span className="ml-1.5 font-bold text-amber-700">
+                                · in {formatDuration(statusInfo.minutesUntilChange)}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isNext && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setMinutesBefore(15);
+                              if (!isLoggedIn) {
+                                onOpenAuth();
+                                return;
+                              }
+                              if (!currentArea) return;
+                              setSavingReminder(true);
+                              try {
+                                await onAddReminder(currentArea, 15);
+                                setNotifFeedback(
+                                  `Reminder saved for 15 min before outages in ${currentArea.name}.`
+                                );
+                                setTimeout(() => setNotifFeedback(null), 5000);
+                              } finally {
+                                setSavingReminder(false);
+                              }
+                            }}
+                            disabled={savingReminder}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
+                          >
+                            <Bell className="h-3 w-3 text-amber-600" />
+                            Remind me 15 min before
+                          </button>
+                        )}
                         {isActive && (
                           <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
                             Now

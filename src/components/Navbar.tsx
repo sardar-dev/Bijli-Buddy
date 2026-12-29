@@ -24,6 +24,7 @@ interface NavbarProps {
   themeLocked?: boolean;
   onOpenAuth: () => void;
   onSignOut: () => void;
+  onOpenAreaPicker: () => void;
 }
 
 export const APP_TABS: {
@@ -72,6 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   themeLocked = false,
   onOpenAuth,
   onSignOut,
+  onOpenAreaPicker,
 }) => {
   const displayName =
     profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
@@ -126,16 +128,22 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
 
-        {/* Active Area Context Pill */}
-        <div className="mx-4 mb-4 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Active Area
+        {/* Active Area Context Card (clickable to open area picker) */}
+        <button
+          type="button"
+          onClick={onOpenAreaPicker}
+          className="mx-4 mb-4 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-left transition hover:border-emerald-400 hover:bg-emerald-50/60 focus-visible:ring-2 focus-visible:ring-emerald-500"
+          title="Click to switch Karachi area"
+        >
+          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <span>Active Area</span>
+            <span className="text-emerald-600">Change</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-bold text-slate-900">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
             <span className="truncate">{selectedAreaName}</span>
           </div>
-        </div>
+        </button>
 
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto px-3">
@@ -233,7 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {displayName}
                   </div>
                   <div className="truncate text-[10px] text-slate-500">
-                    Synced with Supabase
+                    Saved to your account
                   </div>
                 </div>
               </div>

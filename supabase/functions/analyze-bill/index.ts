@@ -154,34 +154,69 @@ Carefully read this electricity bill photo and return ONLY valid JSON (no markdo
   }
 }`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`;
+    const modelsToTry = [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-3.8-flash',
+    ];
 
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: imageBase64 } },
+    let geminiRes: Response | null = null;
+    let lastStatus = 502;
+
+    for (const modelName of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 18000);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: mimeType, data: imageBase64 } },
+                ],
+              },
             ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+              thinkingConfig: { thinkingBudget: 0 },
+            },
+          }),
+        });
 
-    if (!geminiRes.ok) {
-      console.error('Gemini upstream error status:', geminiRes.status);
+        if (res.ok) {
+          geminiRes = res;
+          break;
+        }
+
+        lastStatus = res.status;
+        console.error(`Gemini model ${modelName} returned status:`, res.status);
+
+        // Retry next model on temporary overload / rate limit / unavailable
+        if (![404, 429, 500, 502, 503, 504].includes(res.status)) {
+          break;
+        }
+      } catch (fetchErr) {
+        console.error(`Gemini model ${modelName} failed:`, fetchErr);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    if (!geminiRes || !geminiRes.ok) {
+      console.error('All Gemini fallback models failed. Last status:', lastStatus);
       return jsonResponse(
-        { error: 'We could not read that bill photo right now. Please try again with a clearer image.' },
-        502
+        { error: 'The AI scanner is busy right now. Please try again in a moment.' },
+        503
       );
     }
 
@@ -216,6 +251,12 @@ Carefully read this electricity bill photo and return ONLY valid JSON (no markdo
 
     return jsonResponse({ data: validated }, 200);
   } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return jsonResponse(
+        { error: 'The scan took too long. Please try again with a smaller or clearer photo.' },
+        504
+      );
+    }
     console.error('Edge function error:', err);
     return jsonResponse(
       { error: 'Something went wrong while analyzing your bill. Please try again.' },

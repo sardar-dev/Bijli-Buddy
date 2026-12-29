@@ -25,3 +25,6 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Supabase CLI temp files
+supabase/.temp/
+

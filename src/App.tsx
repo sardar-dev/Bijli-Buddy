@@ -369,6 +369,17 @@ export function App() {
 
   const currentTabMeta = APP_TABS.find((t) => t.id === activeTab) ?? APP_TABS[0];
 
+  const handleOpenAreaPicker = () => {
+    setActiveTab('schedule');
+    setTimeout(() => {
+      const el = document.getElementById('karachi-area-search');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
+    }, 80);
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -380,6 +391,7 @@ export function App() {
         themeLocked={activeTab === 'schedule' && outageThemeLocked}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={handleSignOut}
+        onOpenAreaPicker={handleOpenAreaPicker}
       />
 
       {/* Desktop Content Wrapper (offset for fixed left sidebar) */}
@@ -397,10 +409,7 @@ export function App() {
           <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-800">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-soft-pulse" />
-              {areas.length > 0 ? `${areas.length} Karachi Areas Live` : 'Connecting...'}
-            </span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-slate-700">
-              CodeStorm · Hack Day
+              {areas.length > 0 ? `${areas.length} areas · sample schedule` : 'Connecting...'}
             </span>
           </div>
         </div>
