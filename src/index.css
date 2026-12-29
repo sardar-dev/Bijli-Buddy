@@ -116,19 +116,6 @@ input[type="range"] {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Signature Figma pastel spectrum accent stripe (subtle animated shimmer) */
-@keyframes spectrum-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-.brand-top-bar {
-  height: 4px;
-  background: linear-gradient(90deg, #a259ff, #1abcfe, #0acf83, #f59e0b, #ff7262, #a259ff);
-  background-size: 240% 100%;
-  animation: spectrum-shift 12s ease infinite;
-}
-
 /* Smooth subtle hover micro-interactions across cards & buttons */
 @layer components {
   .rounded-2xl.border {
@@ -276,7 +263,6 @@ html[data-power="off"] .bg-white\/70 {
 
 /* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  .brand-top-bar,
   .animate-soft-pulse,
   .animate-fade-up,
   .bulb-glow-on,

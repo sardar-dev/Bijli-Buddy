@@ -105,8 +105,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         aria-label="Sidebar navigation"
         className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200/80 bg-white lg:flex"
       >
-        <div className="brand-top-bar w-full" />
-
         {/* Brand Lockup */}
         <div className="px-5 pb-4 pt-5">
           <button
@@ -267,7 +265,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* ===== Mobile / Tablet Top Header ===== */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl lg:hidden">
-        <div className="brand-top-bar w-full" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             onClick={() => onSelectTab('schedule')}
