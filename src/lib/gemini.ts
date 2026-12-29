@@ -86,6 +86,20 @@ export async function analyzeBillViaEdgeFunction(file: File): Promise<AnalyzedBi
   });
 
   if (error) {
+    // Supabase returns FunctionsHttpError for non-2xx responses; extract our friendly server message if available
+    try {
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const errBody = await ctx.json();
+        if (typeof errBody?.error === 'string' && errBody.error.trim()) {
+          throw new Error(errBody.error.trim());
+        }
+      }
+    } catch (innerErr) {
+      if (innerErr instanceof Error && innerErr.message && innerErr !== error) {
+        throw innerErr;
+      }
+    }
     throw new Error('We could not connect to the bill scanner service right now.');
   }
 

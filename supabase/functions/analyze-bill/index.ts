@@ -154,10 +154,14 @@ Carefully read this electricity bill photo and return ONLY valid JSON (no markdo
   }
 }`;
 
+    // Verified working models sorted fastest -> slowest, plus secondary 503 backups
     const modelsToTry = [
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
-      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite-preview',
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash',
+      'gemini-3.6-flash',
     ];
 
     let geminiRes: Response | null = null;
@@ -169,7 +173,7 @@ Carefully read this electricity bill photo and return ONLY valid JSON (no markdo
       )}`;
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 18000);
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       try {
         const res = await fetch(endpoint, {
@@ -188,7 +192,6 @@ Carefully read this electricity bill photo and return ONLY valid JSON (no markdo
             generationConfig: {
               temperature: 0.2,
               responseMimeType: 'application/json',
-              thinkingConfig: { thinkingBudget: 0 },
             },
           }),
         });
