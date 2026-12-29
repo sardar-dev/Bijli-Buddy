@@ -149,24 +149,24 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="pastel-lime card-lift rounded-2xl border p-5 shadow-sm">
+          <div className="pastel-label flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-lime-900/75">
             <span>Monthly Units &amp; Slab</span>
-            <Gauge className="h-4 w-4 text-emerald-600" />
+            <Gauge className="h-4 w-4 text-emerald-700" />
           </div>
-          <div className="tabular-nums mt-2 font-display text-3xl font-extrabold text-slate-900">
-            {estimate.totalUnits} <span className="text-base font-semibold text-slate-500">kWh</span>
+          <div className="pastel-value tabular-nums mt-2 font-display text-3xl font-extrabold text-slate-900">
+            {estimate.totalUnits} <span className="text-base font-semibold opacity-70">kWh</span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
               {estimate.currentSlab.label}
             </span>
-            <span className="tabular-nums">~Rs. {estimate.effectiveRate}/unit</span>
+            <span className="tabular-nums font-medium">~Rs. {estimate.effectiveRate}/unit</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="pastel-lavender card-lift rounded-2xl border p-5 shadow-sm">
+          <div className="pastel-label flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-violet-900/75">
             <span>Monthly Budget</span>
             {!editingBudget ? (
               <button

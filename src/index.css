@@ -13,31 +13,27 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Light Mode — Stripe-inspired editorial fintech clarity */
+  /* Light Mode — Figma-inspired crisp black-and-white studio desk + pastel blocks */
   body {
-    background-color: #f6f9fc;
+    background-color: #fafafa;
     background-image:
-      radial-gradient(rgba(13, 37, 61, 0.055) 1px, transparent 1px),
-      radial-gradient(at 8% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 42%),
-      radial-gradient(at 92% 4%, rgba(14, 165, 233, 0.07) 0px, transparent 40%),
-      radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 45%);
-    background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+      linear-gradient(to right, rgba(17, 24, 39, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 24, 39, 0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
     background-attachment: fixed;
-    color: #0d253d;
+    color: #111827;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
-  /* Layered ambient elevation for Stripe-like card depth in light mode */
+  /* Crisp Figma editorial desk elevation */
   .bg-white {
-    box-shadow:
-      0 1px 2px rgba(13, 37, 61, 0.04),
-      0 8px 24px -14px rgba(13, 37, 61, 0.08);
+    box-shadow: 0 1px 0 rgba(17, 24, 39, 0.04), 0 6px 18px -12px rgba(17, 24, 39, 0.14);
   }
 }
 
@@ -102,10 +98,53 @@ input[type="range"] {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Signature subtle electric accent bar */
+/* Signature Figma pastel spectrum accent stripe */
 .brand-top-bar {
-  height: 3px;
-  background: linear-gradient(90deg, #059669 0%, #3ecf8e 35%, #f59e0b 68%, #0d9488 100%);
+  height: 4px;
+  background: linear-gradient(90deg, #a259ff 0%, #1abcfe 28%, #0acf83 56%, #f59e0b 80%, #ff7262 100%);
+}
+
+/* Figma pastel sticky energy blocks (auto-adapt in dark mode) */
+.pastel-amber {
+  background-color: #fff3c4;
+  border-color: #f5d061 !important;
+  color: #18181b;
+}
+.pastel-lime {
+  background-color: #dff9be;
+  border-color: #a3e635 !important;
+  color: #18181b;
+}
+.pastel-lavender {
+  background-color: #ece4ff;
+  border-color: #c4b5fd !important;
+  color: #18181b;
+}
+
+html.dark .pastel-amber {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #fef3c7;
+}
+html.dark .pastel-lime {
+  background-color: rgba(132, 204, 22, 0.14);
+  border-color: rgba(163, 230, 53, 0.35) !important;
+  color: #ecfccb;
+}
+html.dark .pastel-lavender {
+  background-color: rgba(162, 89, 255, 0.16);
+  border-color: rgba(196, 181, 253, 0.35) !important;
+  color: #ede9fe;
+}
+html.dark .pastel-amber .pastel-label,
+html.dark .pastel-lime .pastel-label,
+html.dark .pastel-lavender .pastel-label {
+  color: rgba(244, 244, 245, 0.72) !important;
+}
+html.dark .pastel-amber .pastel-value,
+html.dark .pastel-lime .pastel-value,
+html.dark .pastel-lavender .pastel-value {
+  color: #ffffff !important;
 }
 
 /* Signature card lift & emerald ambient focus */

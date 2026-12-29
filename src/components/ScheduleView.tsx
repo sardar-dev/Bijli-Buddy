@@ -326,29 +326,29 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
         </div>
 
-        {/* Right Bento KPI Stack */}
+        {/* Right Bento KPI Stack — Figma Pastel Energy Blocks */}
         <div className="grid grid-cols-3 gap-3 xl:col-span-4 xl:grid-cols-1 xl:gap-3">
-          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+          <div className="pastel-amber card-lift flex flex-col justify-center rounded-2xl border p-4 shadow-sm sm:p-5">
+            <div className="pastel-label text-[10px] font-bold uppercase tracking-wider text-amber-900/75 sm:text-[11px]">
               Daily Outage
             </div>
-            <div className="tabular-nums mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
+            <div className="pastel-value tabular-nums mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
               {loadingSchedule ? '—' : formatDuration(totalOutageMins)}
             </div>
           </div>
-          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+          <div className="pastel-lime card-lift flex flex-col justify-center rounded-2xl border p-4 shadow-sm sm:p-5">
+            <div className="pastel-label text-[10px] font-bold uppercase tracking-wider text-lime-900/75 sm:text-[11px]">
               Slots Today
             </div>
-            <div className="tabular-nums mt-1 font-display text-xl font-extrabold text-emerald-700 sm:text-2xl">
+            <div className="pastel-value tabular-nums mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
               {loadingSchedule ? '—' : areaSlots.length}
             </div>
           </div>
-          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+          <div className="pastel-lavender card-lift flex flex-col justify-center rounded-2xl border p-4 shadow-sm sm:p-5">
+            <div className="pastel-label text-[10px] font-bold uppercase tracking-wider text-violet-900/75 sm:text-[11px]">
               Local Time
             </div>
-            <div className="tabular-nums mt-1 font-display text-base font-extrabold text-slate-900 sm:text-2xl">
+            <div className="pastel-value tabular-nums mt-1 font-display text-base font-extrabold text-slate-900 sm:text-2xl">
               {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
             </div>
           </div>
