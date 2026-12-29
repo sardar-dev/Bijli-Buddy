@@ -12,7 +12,7 @@ import type {
   OutageReminder,
   Profile,
 } from './types';
-import { Navbar } from './components/Navbar';
+import { Navbar, APP_TABS } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
 import { ScheduleView } from './components/ScheduleView';
 import { CalculatorView } from './components/CalculatorView';
@@ -366,6 +366,8 @@ export function App() {
     if (error) showError(`Could not delete bill scan: ${error.message}`);
   };
 
+  const currentTabMeta = APP_TABS.find((t) => t.id === activeTab) ?? APP_TABS[0];
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -373,79 +375,102 @@ export function App() {
         onSelectTab={setActiveTab}
         user={user}
         profile={profile}
+        selectedAreaName={selectedAreaName}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-8 md:pb-10">
-        {globalError && (
-          <div className="animate-fade-up mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-sm font-medium text-rose-800 shadow-sm">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{globalError}</span>
-          </div>
-        )}
-
-        <div key={activeTab} className="animate-fade-up">
-          {activeTab === 'schedule' && (
-            <ScheduleView
-              areas={areas}
-              schedules={schedules}
-              loadingSchedule={loadingSchedule}
-              selectedAreaName={selectedAreaName}
-              onSelectArea={handleSelectArea}
-              reminders={reminders}
-              isLoggedIn={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
-              onAddReminder={handleAddReminder}
-              onToggleReminder={handleToggleReminder}
-              onDeleteReminder={handleDeleteReminder}
-            />
-          )}
-
-          {activeTab === 'calculator' && (
-            <CalculatorView
-              appliances={appliances}
-              monthlyBudget={monthlyBudget}
-              isLoggedIn={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
-              onAddAppliance={handleAddAppliance}
-              onUpdateAppliance={handleUpdateAppliance}
-              onDeleteAppliance={handleDeleteAppliance}
-              onUpdateBudget={handleUpdateBudget}
-              onGoToSavings={() => setActiveTab('savings')}
-            />
-          )}
-
-          {activeTab === 'savings' && (
-            <SavingsView
-              appliances={appliances}
-              onGoToCalculator={() => setActiveTab('calculator')}
-            />
-          )}
-
-          {activeTab === 'scanner' && (
-            <BillScannerView
-              billScans={billScans}
-              isLoggedIn={Boolean(user)}
-              onOpenAuth={() => setAuthModalOpen(true)}
-              onSaveScan={handleSaveScan}
-              onDeleteScan={handleDeleteScan}
-            />
-          )}
-        </div>
-      </main>
-
-      <footer className="hidden border-t border-slate-200/70 bg-white/70 py-5 text-center text-xs text-slate-500 backdrop-blur md:block">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-1.5 font-semibold text-slate-700">
-            <Zap className="h-3.5 w-3.5 text-emerald-600" fill="currentColor" />
-            Bijli Buddy · CodeStorm Hack Day Karachi
-          </div>
+      {/* Desktop Content Wrapper (offset for fixed left sidebar) */}
+      <div className="flex flex-1 flex-col lg:pl-64">
+        {/* Sleek Desktop Workspace Header Bar */}
+        <div className="sticky top-0 z-30 hidden items-center justify-between border-b border-slate-200/70 bg-white/80 px-8 py-3.5 backdrop-blur-xl lg:flex">
           <div>
-            Task 5 of 6: Power at Home · Powered by Supabase &amp; Google Gemini
+            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              Bijli Buddy / {currentTabMeta.label}
+            </div>
+            <h2 className="font-display text-lg font-extrabold text-slate-900">
+              {currentTabMeta.subtitle}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-soft-pulse" />
+              {areas.length > 0 ? `${areas.length} Karachi Areas Live` : 'Connecting...'}
+            </span>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-slate-700">
+              CodeStorm · Hack Day
+            </span>
           </div>
         </div>
-      </footer>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+          {globalError && (
+            <div className="animate-fade-up mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-sm font-medium text-rose-800 shadow-sm">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{globalError}</span>
+            </div>
+          )}
+
+          <div key={activeTab} className="animate-fade-up">
+            {activeTab === 'schedule' && (
+              <ScheduleView
+                areas={areas}
+                schedules={schedules}
+                loadingSchedule={loadingSchedule}
+                selectedAreaName={selectedAreaName}
+                onSelectArea={handleSelectArea}
+                reminders={reminders}
+                isLoggedIn={Boolean(user)}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onAddReminder={handleAddReminder}
+                onToggleReminder={handleToggleReminder}
+                onDeleteReminder={handleDeleteReminder}
+              />
+            )}
+
+            {activeTab === 'calculator' && (
+              <CalculatorView
+                appliances={appliances}
+                monthlyBudget={monthlyBudget}
+                isLoggedIn={Boolean(user)}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onAddAppliance={handleAddAppliance}
+                onUpdateAppliance={handleUpdateAppliance}
+                onDeleteAppliance={handleDeleteAppliance}
+                onUpdateBudget={handleUpdateBudget}
+                onGoToSavings={() => setActiveTab('savings')}
+              />
+            )}
+
+            {activeTab === 'savings' && (
+              <SavingsView
+                appliances={appliances}
+                onGoToCalculator={() => setActiveTab('calculator')}
+              />
+            )}
+
+            {activeTab === 'scanner' && (
+              <BillScannerView
+                billScans={billScans}
+                isLoggedIn={Boolean(user)}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onSaveScan={handleSaveScan}
+                onDeleteScan={handleDeleteScan}
+              />
+            )}
+          </div>
+        </main>
+
+        <footer className="hidden border-t border-slate-200/70 bg-white/70 py-4 text-xs text-slate-500 backdrop-blur lg:block">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-8">
+            <div className="flex items-center gap-1.5 font-semibold text-slate-700">
+              <Zap className="h-3.5 w-3.5 text-emerald-600" fill="currentColor" />
+              Bijli Buddy · CodeStorm Hack Day Karachi
+            </div>
+            <div>Task 5 of 6: Power at Home · Supabase &amp; Google Gemini 3.8 Flash</div>
+          </div>
+        </footer>
+      </div>
 
       <AuthModal
         isOpen={authModalOpen}

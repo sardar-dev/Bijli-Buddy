@@ -198,126 +198,159 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Live Status Hero Card */}
-      <div
-        className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-7 ${
-          statusInfo.status === 'off'
-            ? 'bg-gradient-to-br from-rose-600 via-rose-700 to-slate-900'
-            : statusInfo.status === 'soon'
-            ? 'bg-gradient-to-br from-amber-500 via-orange-600 to-slate-900'
-            : 'bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900'
-        }`}
-      >
-        <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
-        {/* Signature decorative lightning watermark */}
-        <Zap
-          className="pointer-events-none absolute -bottom-8 -right-6 h-52 w-52 -rotate-12 text-white/[0.06]"
-          fill="currentColor"
-        />
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-lime-300/15 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-amber-300/10 blur-2xl" />
-
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    loadingSchedule
-                      ? 'bg-white/70 animate-soft-pulse'
-                      : statusInfo.status === 'off'
-                      ? 'bg-rose-200 animate-soft-pulse'
-                      : statusInfo.status === 'soon'
-                      ? 'bg-amber-200 animate-soft-pulse'
-                      : 'bg-emerald-200 animate-soft-pulse'
-                  }`}
-                />
-                {loadingSchedule ? 'Loading Schedule' : statusInfo.label}
+      {/* Stripe/Supabase Bento Hero Row */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        {/* Primary Live Power Status Card */}
+        <div
+          className={`relative overflow-hidden rounded-2xl border p-6 shadow-sm xl:col-span-8 sm:p-7 ${
+            statusInfo.status === 'off'
+              ? 'border-rose-200/80 bg-gradient-to-br from-rose-600 via-rose-700 to-slate-900 text-white'
+              : statusInfo.status === 'soon'
+              ? 'border-amber-200/80 bg-gradient-to-br from-amber-500 via-orange-600 to-slate-900 text-white'
+              : 'border-slate-200/90 bg-white text-slate-900'
+          }`}
+        >
+          {statusInfo.status === 'on' && (
+            <div className="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
+          )}
+          <div className="relative flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                statusInfo.status === 'on'
+                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'bg-white/20 text-white backdrop-blur'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  loadingSchedule
+                    ? 'bg-slate-400 animate-soft-pulse'
+                    : statusInfo.status === 'off'
+                    ? 'bg-rose-200 animate-soft-pulse'
+                    : statusInfo.status === 'soon'
+                    ? 'bg-amber-200 animate-soft-pulse'
+                    : 'bg-emerald-500 animate-soft-pulse'
+                }`}
+              />
+              {loadingSchedule ? 'Loading Schedule' : statusInfo.label}
+            </span>
+            {!loadingSchedule && currentArea && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  statusInfo.status === 'on'
+                    ? 'border border-slate-200 bg-slate-50 text-slate-700'
+                    : 'bg-black/20 text-white/95 backdrop-blur'
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5 text-emerald-500" />
+                {currentArea.name}, {currentArea.city}
               </span>
-              {!loadingSchedule && currentArea && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-xs font-medium text-white/95 backdrop-blur">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {currentArea.name}, {currentArea.city}
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              {loadingSchedule ? 'Loading schedule...' : statusInfo.headline}
-            </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-white/85 sm:text-base">
-              {loadingSchedule
-                ? 'Fetching today’s Karachi area power schedule...'
-                : statusInfo.detail}
-            </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
-                Outage
-              </div>
-              <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
-                {loadingSchedule ? '—' : formatDuration(totalOutageMins)}
-              </div>
+          <h1
+            className={`relative mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl ${
+              statusInfo.status === 'on' ? 'text-slate-900' : 'text-white'
+            }`}
+          >
+            {loadingSchedule ? 'Loading schedule...' : statusInfo.headline}
+          </h1>
+          <p
+            className={`relative mt-1.5 max-w-xl text-sm sm:text-base ${
+              statusInfo.status === 'on' ? 'text-slate-600' : 'text-white/85'
+            }`}
+          >
+            {loadingSchedule
+              ? 'Fetching today’s Karachi area power schedule...'
+              : statusInfo.detail}
+          </p>
+
+          {/* 24-Hour Timeline Bar */}
+          <div className="relative mt-6">
+            <div
+              className={`mb-1.5 flex items-center justify-between text-[11px] font-semibold ${
+                statusInfo.status === 'on' ? 'text-slate-500' : 'text-white/75'
+              }`}
+            >
+              <span>12 AM</span>
+              <span>6 AM</span>
+              <span>12 PM</span>
+              <span>6 PM</span>
+              <span>12 AM</span>
             </div>
-            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
-                Slots
-              </div>
-              <div className="tabular-nums mt-0.5 text-base font-extrabold sm:text-xl">
-                {loadingSchedule ? '—' : areaSlots.length}
-              </div>
+            <div
+              className={`relative h-3.5 w-full overflow-hidden rounded-full ${
+                statusInfo.status === 'on'
+                  ? 'bg-emerald-100/90 ring-1 ring-emerald-200/70'
+                  : 'bg-white/20 backdrop-blur'
+              }`}
+            >
+              {areaSlots.map((slot) => {
+                const startPct = (timeToMinutes(slot.start_time) / 1440) * 100;
+                const widthPct = (getSlotDurationMinutes(slot) / 1440) * 100;
+                return (
+                  <div
+                    key={slot.id}
+                    title={`${formatTime12h(slot.start_time)} – ${formatTime12h(slot.end_time)}`}
+                    style={{ left: `${startPct}%`, width: `${Math.max(widthPct, 1.2)}%` }}
+                    className="absolute top-0 h-full rounded-sm bg-rose-500 shadow-inner"
+                  />
+                );
+              })}
+              <div
+                style={{ left: `${currentDayPercent}%` }}
+                title="Current time"
+                className="absolute top-0 h-full w-1 -translate-x-1/2 rounded-full bg-amber-400 shadow"
+              />
             </div>
-            <div className="rounded-xl border border-white/15 bg-white/15 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/75 sm:text-[11px]">
-                Time
-              </div>
-              <div className="tabular-nums mt-0.5 text-sm font-extrabold sm:text-xl">
-                {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-              </div>
+            <div
+              className={`mt-2.5 flex flex-wrap items-center gap-4 text-[11px] font-medium ${
+                statusInfo.status === 'on' ? 'text-slate-500' : 'text-white/80'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`h-2.5 w-2.5 rounded-sm ${
+                    statusInfo.status === 'on' ? 'bg-emerald-200' : 'bg-white/30'
+                  }`}
+                />
+                Power On
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Scheduled Outage
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-1 rounded-full bg-amber-400" /> Now
+              </span>
             </div>
           </div>
         </div>
 
-        {/* 24-Hour Timeline Bar */}
-        <div className="relative mt-6">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-white/75">
-            <span>12 AM</span>
-            <span>6 AM</span>
-            <span>12 PM</span>
-            <span>6 PM</span>
-            <span>12 AM</span>
+        {/* Right Bento KPI Stack */}
+        <div className="grid grid-cols-3 gap-3 xl:col-span-4 xl:grid-cols-1 xl:gap-3">
+          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+              Daily Outage
+            </div>
+            <div className="tabular-nums mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
+              {loadingSchedule ? '—' : formatDuration(totalOutageMins)}
+            </div>
           </div>
-          <div className="relative h-3.5 w-full overflow-hidden rounded-full bg-white/20 backdrop-blur">
-            {areaSlots.map((slot) => {
-              const startPct = (timeToMinutes(slot.start_time) / 1440) * 100;
-              const widthPct = (getSlotDurationMinutes(slot) / 1440) * 100;
-              return (
-                <div
-                  key={slot.id}
-                  title={`${formatTime12h(slot.start_time)} – ${formatTime12h(slot.end_time)}`}
-                  style={{ left: `${startPct}%`, width: `${Math.max(widthPct, 1.2)}%` }}
-                  className="absolute top-0 h-full rounded-sm bg-rose-400/95 shadow-inner"
-                />
-              );
-            })}
-            <div
-              style={{ left: `${currentDayPercent}%` }}
-              title="Current time"
-              className="absolute top-0 h-full w-1 -translate-x-1/2 rounded-full bg-amber-300 shadow"
-            />
+          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+              Slots Today
+            </div>
+            <div className="tabular-nums mt-1 font-display text-xl font-extrabold text-emerald-700 sm:text-2xl">
+              {loadingSchedule ? '—' : areaSlots.length}
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-white/80">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-white/30" /> Power On
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" /> Scheduled Outage
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-1 rounded-full bg-amber-300" /> Now
-            </span>
+          <div className="flex flex-col justify-center rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
+              Local Time
+            </div>
+            <div className="tabular-nums mt-1 font-display text-base font-extrabold text-slate-900 sm:text-2xl">
+              {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </div>
           </div>
         </div>
       </div>
