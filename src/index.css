@@ -13,22 +13,31 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Light Mode — Stripe-inspired editorial fintech clarity */
   body {
-    background-color: #f3f7f5;
+    background-color: #f6f9fc;
     background-image:
-      radial-gradient(rgba(15, 118, 110, 0.085) 1px, transparent 1px),
-      radial-gradient(at 10% 0%, rgba(16, 185, 129, 0.1) 0px, transparent 42%),
-      radial-gradient(at 92% 4%, rgba(20, 184, 166, 0.09) 0px, transparent 40%),
-      radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.07) 0px, transparent 45%);
-    background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%;
+      radial-gradient(rgba(13, 37, 61, 0.055) 1px, transparent 1px),
+      radial-gradient(at 8% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 42%),
+      radial-gradient(at 92% 4%, rgba(14, 165, 233, 0.07) 0px, transparent 40%),
+      radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 45%);
+    background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
     background-attachment: fixed;
-    color: #0f172a;
+    color: #0d253d;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Layered ambient elevation for Stripe-like card depth in light mode */
+  .bg-white {
+    box-shadow:
+      0 1px 2px rgba(13, 37, 61, 0.04),
+      0 8px 24px -14px rgba(13, 37, 61, 0.08);
   }
 }
 
@@ -93,26 +102,28 @@ input[type="range"] {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Signature subtle diagonal lightning stripe bar */
+/* Signature subtle electric accent bar */
 .brand-top-bar {
   height: 3px;
-  background: linear-gradient(90deg, #059669 0%, #84cc16 32%, #f59e0b 62%, #0d9488 100%);
+  background: linear-gradient(90deg, #059669 0%, #3ecf8e 35%, #f59e0b 68%, #0d9488 100%);
 }
 
-/* Signature card glow on hover */
+/* Signature card lift & emerald ambient focus */
 .card-lift {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px -12px rgba(5, 150, 105, 0.18);
+  box-shadow:
+    0 2px 4px rgba(13, 37, 61, 0.04),
+    0 16px 32px -14px rgba(5, 150, 105, 0.22);
 }
 
 /* Subtle energy grid overlay for hero cards */
 .bg-hero-pattern {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -122,23 +133,23 @@ input[type="range"] {
   background-size: 16px 16px;
 }
 
-/* ===== Dark Mode Surface System ===== */
+/* ===== Dark Mode — Supabase-inspired Developer/Utility Console ===== */
 html.dark body {
-  background-color: #07100e;
+  background-color: #111312;
   background-image:
-    radial-gradient(rgba(52, 211, 153, 0.1) 1px, transparent 1px),
-    radial-gradient(at 10% 0%, rgba(16, 185, 129, 0.14) 0px, transparent 42%),
-    radial-gradient(at 92% 4%, rgba(20, 184, 166, 0.12) 0px, transparent 40%),
-    radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 45%);
-  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%;
-  color: #e2e8f0;
+    radial-gradient(rgba(62, 207, 142, 0.085) 1px, transparent 1px),
+    radial-gradient(at 10% 0%, rgba(62, 207, 142, 0.12) 0px, transparent 42%),
+    radial-gradient(at 92% 4%, rgba(20, 184, 166, 0.08) 0px, transparent 40%),
+    radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.05) 0px, transparent 45%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+  color: #ededed;
 }
 
 html.dark header,
 html.dark footer,
 html.dark nav[aria-label="Mobile navigation"] {
-  background-color: rgba(11, 22, 20, 0.88) !important;
-  border-color: rgba(51, 65, 85, 0.7) !important;
+  background-color: rgba(18, 20, 19, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
 }
 
 html.dark .bg-white,
@@ -146,18 +157,19 @@ html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/85,
 html.dark .bg-white\/70 {
-  background-color: #0f1d1b !important;
+  background-color: #181b1a !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.65) !important;
 }
 
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/60 {
-  background-color: #132522 !important;
+  background-color: #1e2220 !important;
 }
 
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/80 {
-  background-color: #18302c !important;
+  background-color: #242927 !important;
 }
 
 html.dark .bg-emerald-50,
@@ -165,17 +177,17 @@ html.dark .bg-emerald-50\/70,
 html.dark .bg-emerald-50\/50,
 html.dark .bg-emerald-50\/40,
 html.dark .bg-emerald-50\/30 {
-  background-color: rgba(16, 185, 129, 0.14) !important;
+  background-color: rgba(62, 207, 142, 0.11) !important;
 }
 
 html.dark .bg-amber-50,
 html.dark .bg-amber-50\/70 {
-  background-color: rgba(245, 158, 11, 0.14) !important;
+  background-color: rgba(245, 158, 11, 0.12) !important;
 }
 
 html.dark .bg-rose-50,
 html.dark .bg-rose-50\/95 {
-  background-color: rgba(244, 63, 94, 0.14) !important;
+  background-color: rgba(244, 63, 94, 0.12) !important;
 }
 
 html.dark .border-slate-100,
@@ -184,32 +196,32 @@ html.dark .border-slate-200\/90,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/70,
 html.dark .border-slate-300 {
-  border-color: rgba(71, 85, 105, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
 }
 
 html.dark .ring-slate-200,
 html.dark .ring-slate-200\/80 {
-  --tw-ring-color: rgba(71, 85, 105, 0.55) !important;
+  --tw-ring-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 html.dark .border-emerald-200,
 html.dark .border-emerald-200\/80,
 html.dark .border-emerald-300\/70 {
-  border-color: rgba(16, 185, 129, 0.4) !important;
+  border-color: rgba(62, 207, 142, 0.35) !important;
 }
 
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #f4f4f5 !important;
 }
 
 html.dark .text-slate-700 {
-  color: #cbd5e1 !important;
+  color: #d4d4d8 !important;
 }
 
 html.dark .text-slate-600,
 html.dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #a1a1aa !important;
 }
 
 html.dark .text-emerald-950,
@@ -219,7 +231,7 @@ html.dark .text-emerald-800 {
 }
 
 html.dark .text-emerald-700 {
-  color: #34d399 !important;
+  color: #3ecf8e !important;
 }
 
 html.dark .text-rose-800,
@@ -230,22 +242,27 @@ html.dark .text-rose-600 {
 
 html.dark input:not([type="range"]):not([type="checkbox"]),
 html.dark select {
-  background-color: #0b1614 !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(71, 85, 105, 0.65) !important;
+  background-color: #121514 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 html.dark input::placeholder {
-  color: #64748b !important;
+  color: #71717a !important;
 }
 
 html.dark .bg-dots-soft {
-  background-image: radial-gradient(rgba(52, 211, 153, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(62, 207, 142, 0.22) 1px, transparent 1px);
+}
+
+html.dark .card-lift:hover {
+  border-color: rgba(62, 207, 142, 0.45) !important;
+  box-shadow: 0 12px 30px -12px rgba(62, 207, 142, 0.2) !important;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #333936;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #47504c;
 }

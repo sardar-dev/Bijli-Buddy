@@ -68,8 +68,12 @@ flowchart LR
 | Text Primary / Muted | Slate `900` / Slate `500` | Headings, body copy, metadata |
 
 ### Typography
-- **Display / Headings:** `Plus Jakarta Sans` (weights 600–800)
-- **Body / UI:** `Inter` (weights 400–700)
+- **Display / Headings:** `Bricolage Grotesque` (weights 600–800, tight `-0.02em` tracking)
+- **Body / UI:** `Inter` (weights 400–800, `tabular-nums` for PKR/kWh/timers)
+
+### Design Direction (Supabase + Stripe Hybrid)
+- **Light Mode (Stripe-inspired):** Cool editorial canvas (`#f6f9fc`), deep ink text (`#0d253d`), crisp hairline borders, layered ambient elevation shadows, subtle dot-grid texture.
+- **Dark Mode (Supabase-inspired):** Deep carbon-emerald surfaces (`#111312` / `#181b1a`), razor-sharp `1px` translucent borders, vibrant Supabase emerald accent (`#3ecf8e`).
 
 ### Component Patterns
 - **Cards:** `rounded-2xl`, subtle `shadow-sm`, crisp `1px` border (`border-slate-200`).
