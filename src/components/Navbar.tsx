@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Zap,
   CalendarClock,
   Calculator,
   TrendingDown,
@@ -12,6 +11,7 @@ import {
   Moon,
   MapPin,
 } from 'lucide-react';
+import { BrandIcon } from './BrandIcon';
 import type { User } from '@supabase/supabase-js';
 import type { AppTab, Profile } from '../types';
 
@@ -21,6 +21,7 @@ interface NavbarProps {
   user: User | null;
   profile: Profile | null;
   selectedAreaName: string;
+  themeLocked?: boolean;
   onOpenAuth: () => void;
   onSignOut: () => void;
 }
@@ -57,7 +58,7 @@ export const APP_TABS: {
     id: 'scanner',
     label: 'AI Bill Reader',
     shortLabel: 'Scan Bill',
-    subtitle: 'Gemini 3.8 Flash vision',
+    subtitle: 'Explain bill photos simply',
     icon: ScanLine,
   },
 ];
@@ -68,6 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   user,
   profile,
   selectedAreaName,
+  themeLocked = false,
   onOpenAuth,
   onSignOut,
 }) => {
@@ -80,6 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   });
 
   useEffect(() => {
+    if (themeLocked) return; // Don't overwrite outage simulation's temporary dark class
     const root = document.documentElement;
     if (isDark) {
       root.classList.add('dark');
@@ -91,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     } catch {
       // ignore storage errors
     }
-  }, [isDark]);
+  }, [isDark, themeLocked]);
 
   return (
     <>
@@ -106,10 +109,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="px-5 pb-4 pt-5">
           <button
             onClick={() => onSelectTab('schedule')}
-            className="group flex w-full items-center gap-3 text-left focus:outline-none"
+            className="group flex w-full items-center gap-3 rounded-xl text-left"
           >
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-slate-900 text-white shadow-md shadow-emerald-600/20 ring-1 ring-emerald-400/30 transition group-hover:-rotate-3 group-hover:scale-105">
-              <Zap className="h-5 w-5 text-lime-300" fill="currentColor" />
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20 ring-1 ring-white/20 transition group-hover:-rotate-3 group-hover:scale-105">
+              <BrandIcon className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <div className="font-display text-lg font-extrabold tracking-tight text-slate-900">
@@ -177,24 +180,47 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Theme + Account Dock */}
+        {/* Bottom Theme Switch + Account Dock */}
         <div className="space-y-2.5 border-t border-slate-200/80 p-4">
-          <button
-            onClick={() => setIsDark((prev) => !prev)}
-            className="flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-          >
-            <span className="flex items-center gap-2">
-              {isDark ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-slate-600" />
-              )}
-              {isDark ? 'Dark Console' : 'Light Editorial'}
-            </span>
-            <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500 ring-1 ring-slate-200">
-              {isDark ? 'ON' : 'OFF'}
-            </span>
-          </button>
+          <div className="flex items-center justify-center">
+            <button
+              onClick={() => {
+                if (!themeLocked) setIsDark((prev) => !prev);
+              }}
+              disabled={themeLocked}
+              role="switch"
+              aria-checked={themeLocked ? true : isDark}
+              aria-label={
+                themeLocked
+                  ? 'Theme locked during outage simulation'
+                  : isDark
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+              }
+              title={
+                themeLocked
+                  ? 'Theme locked during outage simulation'
+                  : isDark
+                  ? 'Switch to light mode'
+                  : 'Switch to dark mode'
+              }
+              className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-1.5 shadow-xs hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              <Sun className={`h-4 w-4 transition ${!(themeLocked || isDark) ? 'text-amber-500' : 'text-slate-400'}`} />
+              <span
+                className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${
+                  themeLocked || isDark ? 'bg-emerald-600' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                    themeLocked || isDark ? 'translate-x-5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+              <Moon className={`h-4 w-4 transition ${themeLocked || isDark ? 'text-emerald-400' : 'text-slate-400'}`} />
+            </button>
+          </div>
 
           {user ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-2.5">
@@ -239,8 +265,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => onSelectTab('schedule')}
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-slate-900 text-white shadow-sm">
-              <Zap className="h-4 w-4 text-lime-300" fill="currentColor" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-emerald-600 to-teal-700 text-white shadow-sm">
+              <BrandIcon className="h-5 w-5" />
             </div>
             <div>
               <div className="font-display text-base font-extrabold tracking-tight text-slate-900">
@@ -254,11 +280,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsDark((prev) => !prev)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700"
-              aria-label="Toggle dark mode"
+              onClick={() => {
+                if (!themeLocked) setIsDark((prev) => !prev);
+              }}
+              disabled={themeLocked}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 disabled:cursor-not-allowed disabled:opacity-55"
+              aria-label={themeLocked ? 'Theme locked during outage simulation' : 'Toggle dark mode'}
+              title={themeLocked ? 'Theme locked during outage simulation' : 'Toggle dark mode'}
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {themeLocked || isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
             {user ? (
               <button

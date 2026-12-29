@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Zap, Mail, Lock, User, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Mail, Lock, User, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { BrandIcon } from './BrandIcon';
 import { supabase } from '../lib/supabase';
 
 interface AuthModalProps {
@@ -80,8 +81,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         </button>
 
         <div className="bg-gradient-to-br from-emerald-600 to-teal-700 px-6 pb-6 pt-7 text-white">
-          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
-            <Zap className="h-6 w-6 text-amber-300" fill="currentColor" />
+          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600/90 via-emerald-500/80 to-teal-700 ring-1 ring-white/25 backdrop-blur">
+            <BrandIcon className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold tracking-tight">
             {mode === 'login' ? 'Welcome back!' : 'Create your account'}

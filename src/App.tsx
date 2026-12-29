@@ -45,6 +45,7 @@ export function App() {
   const [reminders, setReminders] = useState<OutageReminder[]>([]);
   const [billScans, setBillScans] = useState<BillScan[]>([]);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(15000);
+  const [outageThemeLocked, setOutageThemeLocked] = useState(false);
   const updateTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const showError = useCallback((msg: string) => {
@@ -376,6 +377,7 @@ export function App() {
         user={user}
         profile={profile}
         selectedAreaName={selectedAreaName}
+        themeLocked={activeTab === 'schedule' && outageThemeLocked}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -403,7 +405,7 @@ export function App() {
           </div>
         </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
           {globalError && (
             <div className="animate-fade-up mb-5 flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-sm font-medium text-rose-800 shadow-sm">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -425,6 +427,7 @@ export function App() {
                 onAddReminder={handleAddReminder}
                 onToggleReminder={handleToggleReminder}
                 onDeleteReminder={handleDeleteReminder}
+                onOutageThemeChange={setOutageThemeLocked}
               />
             )}
 
@@ -438,6 +441,7 @@ export function App() {
                 onUpdateAppliance={handleUpdateAppliance}
                 onDeleteAppliance={handleDeleteAppliance}
                 onUpdateBudget={handleUpdateBudget}
+                onLoadSampleHome={() => setAppliances(DEFAULT_DEMO_APPLIANCES)}
                 onGoToSavings={() => setActiveTab('savings')}
               />
             )}
@@ -446,6 +450,7 @@ export function App() {
               <SavingsView
                 appliances={appliances}
                 onGoToCalculator={() => setActiveTab('calculator')}
+                onLoadSampleHome={() => setAppliances(DEFAULT_DEMO_APPLIANCES)}
               />
             )}
 
@@ -462,7 +467,7 @@ export function App() {
         </main>
 
         <footer className="hidden border-t border-slate-200/70 bg-white/70 py-4 text-xs text-slate-500 backdrop-blur lg:block">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-8">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between px-8">
             <div className="flex items-center gap-1.5 font-semibold text-slate-700">
               <Zap className="h-3.5 w-3.5 text-emerald-600" fill="currentColor" />
               Bijli Buddy · CodeStorm Hack Day Karachi

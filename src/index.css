@@ -31,6 +31,24 @@
     letter-spacing: -0.025em;
   }
 
+  /* Crisp visible keyboard focus outlines across all interactive controls */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  [role="switch"]:focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: 2px;
+  }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark input:focus-visible,
+  html.dark select:focus-visible,
+  html.dark [role="switch"]:focus-visible {
+    outline-color: #3ecf8e;
+  }
+
   /* Crisp Figma editorial desk elevation */
   .bg-white {
     box-shadow: 0 1px 0 rgba(17, 24, 39, 0.04), 0 6px 18px -12px rgba(17, 24, 39, 0.14);
@@ -98,10 +116,293 @@ input[type="range"] {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Signature Figma pastel spectrum accent stripe */
+/* Signature Figma pastel spectrum accent stripe (subtle animated shimmer) */
+@keyframes spectrum-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
 .brand-top-bar {
   height: 4px;
-  background: linear-gradient(90deg, #a259ff 0%, #1abcfe 28%, #0acf83 56%, #f59e0b 80%, #ff7262 100%);
+  background: linear-gradient(90deg, #a259ff, #1abcfe, #0acf83, #f59e0b, #ff7262, #a259ff);
+  background-size: 240% 100%;
+  animation: spectrum-shift 12s ease infinite;
+}
+
+/* Smooth subtle hover micro-interactions across cards & buttons */
+@layer components {
+  .rounded-2xl.border {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  button {
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      color 180ms ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+.hover-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -14px rgba(17, 24, 39, 0.16);
+}
+
+html.dark .hover-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -14px rgba(62, 207, 142, 0.18);
+}
+
+/* ===== Live Ghar Isometric House Animations ===== */
+@keyframes ghar-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.ghar-fan-spin {
+  animation: ghar-spin 1.15s linear infinite;
+}
+.ghar-fan-slow {
+  animation: ghar-spin 3.4s linear infinite;
+}
+
+@keyframes ghar-gentle-flicker {
+  0%, 100% { opacity: 0.92; }
+  45% { opacity: 0.68; }
+  70% { opacity: 0.85; }
+}
+.ghar-flicker {
+  animation: ghar-gentle-flicker 2.8s ease-in-out infinite;
+}
+
+@keyframes candle-glow {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.78; transform: scale(1.06); }
+}
+.candle-breathe {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: candle-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes star-pulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.35; }
+}
+.star-twinkle {
+  animation: star-pulse 2.6s ease-in-out infinite;
+}
+.star-twinkle-delay {
+  animation: star-pulse 3.2s ease-in-out 0.8s infinite;
+}
+
+@keyframes breeze-drift {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 0.75; transform: translateY(3px); }
+}
+.ac-breeze {
+  animation: breeze-drift 2s ease-in-out infinite;
+}
+
+/* Page-wide night mood during power outage (layered on top of .dark theme) */
+html[data-power="off"] body {
+  background-color: #060913 !important;
+  background-image:
+    radial-gradient(rgba(254, 240, 138, 0.09) 1px, transparent 1px),
+    radial-gradient(at 15% 10%, rgba(30, 58, 138, 0.3) 0px, transparent 50%),
+    radial-gradient(at 85% 20%, rgba(245, 158, 11, 0.09) 0px, transparent 45%) !important;
+  background-size: 40px 40px, 100% 100%, 100% 100% !important;
+  transition: background-color 700ms ease, color 500ms ease;
+}
+html[data-power="off"] header,
+html[data-power="off"] aside,
+html[data-power="off"] footer,
+html[data-power="off"] nav[aria-label="Mobile navigation"] {
+  background-color: rgba(10, 15, 29, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+html[data-power="off"] .bg-white,
+html[data-power="off"] .bg-white\/95,
+html[data-power="off"] .bg-white\/90,
+html[data-power="off"] .bg-white\/85,
+html[data-power="off"] .bg-white\/80,
+html[data-power="off"] .bg-white\/70 {
+  background-color: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+/* Bill scanner laser sweep overlay */
+@keyframes scanline-sweep {
+  0% { top: 4%; opacity: 0.9; }
+  50% { top: 90%; opacity: 1; }
+  100% { top: 4%; opacity: 0.9; }
+}
+.bill-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #10b981, #a3e635, #10b981, transparent);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.85), 0 0 28px rgba(163, 230, 53, 0.45);
+  animation: scanline-sweep 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .brand-top-bar,
+  .animate-soft-pulse,
+  .animate-fade-up,
+  .bulb-glow-on,
+  .bulb-glow-soon,
+  .ghar-fan-spin,
+  .ghar-fan-slow,
+  .ghar-flicker,
+  .candle-breathe,
+  .star-twinkle,
+  .star-twinkle-delay,
+  .ac-breeze,
+  .bill-scanline {
+    animation: none !important;
+  }
+  .hover-card:hover,
+  .card-lift:hover,
+  button:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ===== Pure CSS 3D Light Bulb ===== */
+@keyframes bulb-breathe-on {
+  0%, 100% { filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.5)) drop-shadow(0 0 38px rgba(52, 211, 153, 0.28)); }
+  50% { filter: drop-shadow(0 0 24px rgba(16, 185, 129, 0.68)) drop-shadow(0 0 46px rgba(163, 230, 53, 0.34)); }
+}
+@keyframes bulb-pulse-soon {
+  0%, 100% { filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.45)) drop-shadow(0 0 32px rgba(251, 191, 36, 0.25)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 28px rgba(245, 158, 11, 0.78)) drop-shadow(0 0 52px rgba(251, 146, 60, 0.4)); transform: scale(1.03); }
+}
+
+.bulb-wrap {
+  position: relative;
+  width: 96px;
+  height: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.bulb-glow-on {
+  animation: bulb-breathe-on 3.2s ease-in-out infinite;
+}
+.bulb-glow-soon {
+  animation: bulb-pulse-soon 1.8s ease-in-out infinite;
+}
+.bulb-glow-off {
+  filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.32));
+}
+
+.bulb-glass {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 9999px;
+  transition: background 300ms ease, box-shadow 300ms ease;
+}
+
+.bulb-glass-on {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(217, 249, 157, 0.85) 18%, rgba(52, 211, 153, 0.92) 52%, #047857 100%);
+  box-shadow:
+    inset -8px -10px 18px rgba(4, 120, 87, 0.55),
+    inset 6px 6px 14px rgba(255, 255, 255, 0.7);
+}
+
+.bulb-glass-soon {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(254, 240, 138, 0.92) 20%, rgba(251, 191, 36, 0.95) 55%, #b45309 100%);
+  box-shadow:
+    inset -8px -10px 18px rgba(180, 83, 9, 0.55),
+    inset 6px 6px 14px rgba(255, 255, 255, 0.65);
+}
+
+.bulb-glass-off {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(226, 232, 240, 0.5) 0%, rgba(100, 116, 139, 0.45) 36%, rgba(51, 65, 85, 0.85) 75%, #0f172a 100%);
+  box-shadow:
+    inset -8px -10px 16px rgba(15, 23, 42, 0.75),
+    inset 5px 5px 10px rgba(255, 255, 255, 0.16);
+}
+
+/* Specular glass shine */
+.bulb-glass::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 16px;
+  width: 22px;
+  height: 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.62);
+  transform: rotate(-32deg);
+  filter: blur(0.6px);
+}
+
+/* Inner filament */
+.bulb-filament {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 28px;
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+.bulb-glass-off .bulb-filament {
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+/* Tapered neck */
+.bulb-neck {
+  width: 34px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 4px 4px 8px 8px;
+  background: linear-gradient(90deg, #475569, #cbd5e1 45%, #64748b 80%, #334155);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Ribbed 3D metal screw base */
+.bulb-base {
+  width: 30px;
+  height: 22px;
+  border-radius: 3px 3px 8px 8px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0.32) 0px,
+      rgba(15, 23, 42, 0.32) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(90deg, #334155, #e2e8f0 42%, #94a3b8 72%, #1e293b);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+}
+
+.bulb-tip {
+  width: 16px;
+  height: 6px;
+  border-radius: 0 0 9999px 9999px;
+  background: linear-gradient(90deg, #0f172a, #475569 50%, #0f172a);
 }
 
 /* Figma pastel sticky energy blocks (auto-adapt in dark mode) */
@@ -217,8 +518,9 @@ html.dark .bg-amber-100 {
 }
 
 html.dark .text-amber-800,
-html.dark .text-amber-900 {
-  color: #fcd34d !important;
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #fde68a !important;
 }
 
 html.dark .bg-rose-100 {
@@ -297,7 +599,11 @@ html.dark .text-slate-700 {
 
 html.dark .text-slate-600,
 html.dark .text-slate-500 {
-  color: #a1a1aa !important;
+  color: #c2cad3 !important;
+}
+
+html.dark .text-slate-400 {
+  color: #a3b0bf !important;
 }
 
 html.dark .text-emerald-950,

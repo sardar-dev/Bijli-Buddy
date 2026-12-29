@@ -4,7 +4,6 @@ import {
   Sparkles,
   Loader2,
   Trash2,
-  KeyRound,
   FileText,
   AlertCircle,
   CheckCircle2,
@@ -16,13 +15,12 @@ import {
   Share2,
   Copy,
   Check,
+  ShieldCheck,
 } from 'lucide-react';
 import type { BillScan } from '../types';
 import {
-  analyzeBillWithGemini,
-  getDemoBillAnalysis,
-  getSavedGeminiKey,
-  saveSessionGeminiKey,
+  analyzeBillViaEdgeFunction,
+  getSampleBillAnalysis,
   type AnalyzedBillResult,
 } from '../lib/gemini';
 import { formatPKR } from '../lib/energy';
@@ -45,18 +43,13 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [geminiKey, setGeminiKey] = useState<string>(() => getSavedGeminiKey());
-  const [showKeyInput, setShowKeyInput] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [friendlyError, setFriendlyError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzedBillResult | null>(null);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [copiedBill, setCopiedBill] = useState(false);
   const [langMode, setLangMode] = useState<'both' | 'en' | 'ur'>('both');
 
-  const hasEnvKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
-
-  // Revoke object URLs to prevent memory leaks
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -67,41 +60,50 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
     if (!file) return;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
-    setError(null);
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+    setFriendlyError(null);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleClearFile = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(null);
     setPreviewUrl(null);
+    setFriendlyError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleAnalyze = async (forceSample = false) => {
-    setError(null);
+  const handleViewSample = async () => {
+    setFriendlyError(null);
     setSavedToast(null);
-    const activeKey = geminiKey.trim();
+    const sample = getSampleBillAnalysis(selectedFile?.name);
+    setResult(sample);
 
-    if (!forceSample && !selectedFile) {
-      setError('Please upload a bill photo first, or click "Try Sample K-Electric Bill" to preview.');
+    if (isLoggedIn) {
+      await onSaveScan({
+        billing_month: sample.billing_month,
+        units_consumed: sample.units_consumed,
+        total_amount_pkr: sample.total_amount_pkr,
+        due_date: sample.due_date,
+        summary_simple: sample.summary_simple,
+        raw_breakdown: sample.raw_breakdown,
+      });
+      setSavedToast('Sample result saved to your bill history.');
+      setTimeout(() => setSavedToast(null), 4000);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!selectedFile) {
+      setFriendlyError('Please upload a bill photo first.');
       return;
     }
 
+    setFriendlyError(null);
+    setSavedToast(null);
     setAnalyzing(true);
 
     try {
-      let analyzed: AnalyzedBillResult;
-
-      if (!forceSample && selectedFile && activeKey) {
-        analyzed = await analyzeBillWithGemini(selectedFile, activeKey);
-      } else {
-        // Sample bill preview (only when no photo or no API key)
-        await new Promise((res) => setTimeout(res, 600));
-        analyzed = getDemoBillAnalysis(selectedFile?.name);
-      }
-
+      const analyzed = await analyzeBillViaEdgeFunction(selectedFile);
       setResult(analyzed);
 
       if (isLoggedIn) {
@@ -117,16 +119,15 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
         setTimeout(() => setSavedToast(null), 4500);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Could not analyze bill photo.';
-      setError(msg);
+      // Friendly user-facing message only — never dump raw stack/API errors
+      const msg =
+        err instanceof Error && err.message && err.message.length < 180
+          ? err.message
+          : 'We could not read that bill photo right now. Please try a clearer image.';
+      setFriendlyError(msg);
     } finally {
       setAnalyzing(false);
     }
-  };
-
-  const handleKeySave = (val: string) => {
-    setGeminiKey(val);
-    saveSessionGeminiKey(val);
   };
 
   const buildBillShareText = () => {
@@ -144,7 +145,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
       '',
       `Explained with Bijli Buddy: https://bijli-buddy-three.vercel.app`,
     ]
-      .filter((line) => line !== undefined && line !== null && line !== '')
+      .filter(Boolean)
       .join('\n');
   };
 
@@ -154,7 +155,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
       setCopiedBill(true);
       setTimeout(() => setCopiedBill(false), 2500);
     } catch {
-      setError('Could not copy automatically.');
+      setFriendlyError('Could not copy automatically. Please copy the text manually.');
     }
   };
 
@@ -164,95 +165,79 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-6 text-white shadow-lg sm:p-7">
+    <div className="space-y-4">
+      {/* Compact Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-800 p-5 text-white shadow-sm sm:p-6">
         <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
         <Zap
-          className="pointer-events-none absolute -bottom-8 -right-6 h-48 w-48 -rotate-12 text-white/[0.06]"
+          className="pointer-events-none absolute -bottom-8 -right-6 h-44 w-44 -rotate-12 text-white/[0.06]"
           fill="currentColor"
         />
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-400/20 blur-2xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider backdrop-blur">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Bonus · Powered by Gemini AI
+              AI Bill Reader
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
               Upload your bill, understand it in seconds
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-emerald-100">
-              Take a photo of your K-Electric / electricity bill. Gemini reads the numbers and explains why it’s high in simple English & Roman Urdu.
+            <p className="mt-1 max-w-xl text-xs text-emerald-100 sm:text-sm">
+              Upload a photo of your electricity bill to get a plain-language breakdown in English and Roman Urdu.
             </p>
           </div>
-          {!hasEnvKey ? (
-            <button
-              onClick={() => setShowKeyInput((v) => !v)}
-              className="inline-flex w-fit items-center gap-2 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25"
-            >
-              <KeyRound className="h-4 w-4 text-amber-300" />
-              {geminiKey ? 'Gemini Live Key Active' : 'Add Gemini API Key'}
-            </button>
-          ) : (
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1.5 text-xs font-bold text-emerald-100 ring-1 ring-emerald-300/40 backdrop-blur">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-              Gemini 3.8 Flash · Live
-            </span>
-          )}
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100 ring-1 ring-emerald-300/40 backdrop-blur">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+            Secure Server Analysis
+          </span>
         </div>
-
-        {showKeyInput && !hasEnvKey && (
-          <div className="relative mt-4 rounded-xl bg-black/25 p-3.5 backdrop-blur">
-            <label className="mb-1 block text-xs font-semibold text-emerald-100">
-              Optional: Paste your Google Gemini API Key (stored only in this browser tab session)
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="password"
-                value={geminiKey}
-                onChange={(e) => handleKeySave(e.target.value)}
-                placeholder="AIzaSy..."
-                className="flex-1 rounded-lg bg-white/95 px-3 py-2 text-sm text-slate-900 outline-none"
-              />
-              <button
-                onClick={() => setShowKeyInput(false)}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-400"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Main Split */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Main Split — Equal Height Columns */}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
         {/* Upload Area */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col lg:col-span-5">
+          <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-base font-bold text-slate-900">1. Upload Bill Photo</h2>
 
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="bg-dots-soft group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-300/70 bg-emerald-50/30 px-4 py-8 text-center transition hover:border-emerald-500 hover:bg-emerald-50/60"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const dropped = e.dataTransfer.files?.[0] || null;
+                if (dropped && dropped.type.startsWith('image/')) handleFileChange(dropped);
+              }}
+              className="bg-dots-soft group relative flex min-h-[210px] flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-emerald-300/70 bg-emerald-50/30 px-4 py-7 text-center transition hover:border-emerald-500 hover:bg-emerald-50/60"
             >
               {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="Bill preview"
-                  className="max-h-56 w-auto rounded-lg object-contain shadow-sm"
-                />
+                <div className="relative inline-block overflow-hidden rounded-lg">
+                  <img
+                    src={previewUrl}
+                    alt="Bill preview"
+                    className={`max-h-56 w-auto rounded-lg object-contain shadow-sm transition ${
+                      analyzing ? 'brightness-90' : ''
+                    }`}
+                  />
+                  {analyzing && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-950/20"
+                    >
+                      <div className="bill-scanline" />
+                    </div>
+                  )}
+                </div>
               ) : (
                 <>
                   <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 transition group-hover:scale-105">
                     <UploadCloud className="h-6 w-6" />
                   </div>
                   <p className="text-sm font-semibold text-slate-800">
-                    Click to upload bill photo
+                    Drag &amp; drop or click to upload
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    PNG, JPG, or WEBP · Clear photo gives best accuracy
+                    PNG, JPG, or WEBP (max 6 MB)
                   </p>
                 </>
               )}
@@ -279,38 +264,48 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
 
             <div className="mt-4 flex flex-col gap-2">
               <button
-                onClick={() => handleAnalyze(false)}
-                disabled={analyzing}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+                onClick={handleAnalyze}
+                disabled={analyzing || !selectedFile}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {analyzing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Reading bill with Gemini...
+                    Scanning bill...
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    {geminiKey ? 'Explain Bill with Gemini' : 'Explain Bill (Add API Key)'}
+                    Explain Bill
                   </>
                 )}
               </button>
 
-              {!selectedFile && (
-                <button
-                  onClick={() => handleAnalyze(true)}
-                  disabled={analyzing}
-                  className="rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                >
-                  Try Sample K-Electric Bill
-                </button>
-              )}
+              <button
+                onClick={handleViewSample}
+                disabled={analyzing}
+                className="rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                View Sample Result
+              </button>
             </div>
 
-            {error && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+            {/* Friendly Error State with Sample Fallback Button */}
+            {friendlyError && (
+              <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <div className="space-y-2">
+                    <p className="font-medium">{friendlyError}</p>
+                    <button
+                      onClick={handleViewSample}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 ring-1 ring-rose-200 hover:bg-rose-100"
+                    >
+                      <Sparkles className="h-3 w-3 text-amber-500" />
+                      View Sample Result (Sample)
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -326,36 +321,32 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 <button onClick={onOpenAuth} className="font-semibold text-emerald-700 hover:underline">
                   Login
                 </button>{' '}
-                to automatically save scanned bills to your Supabase history.
+                to save scanned bills to your history.
               </p>
             )}
           </div>
         </div>
 
         {/* Result Panel */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="flex flex-col space-y-4 lg:col-span-7">
           {result ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Bill Explained Simply
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {result.billing_month}
-                  </p>
+                  <h2 className="text-lg font-bold text-slate-900">Bill Explained Simply</h2>
+                  <p className="text-xs text-slate-500">{result.billing_month}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {result.raw_breakdown.is_demo && (
                     <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">
-                      Sample Bill
+                      Sample Result
                     </span>
                   )}
                   <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
                     {([
                       { id: 'both', label: 'Both' },
-                      { id: 'en', label: 'EN' },
-                      { id: 'ur', label: 'Urdu' },
+                      { id: 'en', label: 'English' },
+                      { id: 'ur', label: 'Roman Urdu' },
                     ] as const).map((opt) => (
                       <button
                         key={opt.id}
@@ -372,8 +363,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                   </div>
                   <button
                     onClick={handleCopyBill}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
-                    title="Copy explanation"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {copiedBill ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -384,8 +374,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                   </button>
                   <button
                     onClick={handleWhatsAppBill}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
-                    title="Share on WhatsApp"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     WhatsApp
@@ -394,7 +383,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
               </div>
 
               {/* Key Numbers */}
-              <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+              <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <div className="col-span-2 rounded-xl bg-emerald-50 p-3.5 ring-1 ring-emerald-100 sm:col-span-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
                     <Receipt className="h-3.5 w-3.5" /> Total Amount
@@ -421,7 +410,6 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 </div>
               </div>
 
-              {/* Plain English Summary */}
               {langMode !== 'ur' && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -433,9 +421,12 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 </div>
               )}
 
-              {/* Roman Urdu Summary */}
               {langMode !== 'en' && result.raw_breakdown.roman_urdu_summary && (
-                <div className={`${langMode === 'both' ? 'mt-3' : ''} rounded-xl border border-emerald-200 bg-emerald-50/70 p-4`}>
+                <div
+                  className={`${
+                    langMode === 'both' ? 'mt-3' : ''
+                  } rounded-xl border border-emerald-200 bg-emerald-50/70 p-4`}
+                >
                   <div className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
                     <Languages className="h-3.5 w-3.5" /> Aasaan Roman Urdu Mein
                   </div>
@@ -445,7 +436,6 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 </div>
               )}
 
-              {/* Breakdown Grid */}
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                 {result.raw_breakdown.energy_charges && (
                   <div className="rounded-lg bg-slate-50 p-2.5">
@@ -465,7 +455,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 )}
                 {result.raw_breakdown.taxes_and_surcharges && (
                   <div className="rounded-lg bg-slate-50 p-2.5">
-                    <div className="text-slate-500">Taxes & GST</div>
+                    <div className="text-slate-500">Taxes &amp; GST</div>
                     <div className="mt-0.5 font-bold text-slate-900">
                       {result.raw_breakdown.taxes_and_surcharges}
                     </div>
@@ -481,19 +471,15 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                 )}
               </div>
 
-              {/* Tips */}
               {result.raw_breakdown.tips && result.raw_breakdown.tips.length > 0 && (
-                <div className="mt-5">
+                <div className="mt-4">
                   <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
                     <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
                     What To Do Next Month
                   </div>
                   <ul className="space-y-1.5">
                     {result.raw_breakdown.tips.map((tip, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2 text-sm text-slate-700"
-                      >
+                      <li key={idx} className="flex items-start gap-2 text-sm text-slate-700">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                         <span>{tip}</span>
                       </li>
@@ -503,23 +489,53 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <FileText className="mb-3 h-10 w-10 text-slate-300" />
-              <h3 className="text-base font-bold text-slate-800">
-                Your simple explanation will appear here
-              </h3>
-              <p className="mt-1 max-w-sm text-sm text-slate-500">
-                Upload a photo of your bill or tap <strong>Try Sample K-Electric Bill</strong> to see how Bijli Buddy breaks down confusing charges.
-              </p>
+            <div className="flex flex-1 flex-col justify-between rounded-2xl border border-dashed border-slate-300 bg-white p-6">
+              <div className="pointer-events-none select-none opacity-45">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Example Output Preview
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                    English · Roman Urdu
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <div className="col-span-2 rounded-xl bg-emerald-50 p-3 sm:col-span-1">
+                    <div className="text-[11px] font-semibold text-emerald-700">Total</div>
+                    <div className="tabular-nums text-lg font-extrabold text-emerald-950">
+                      Rs. 19,240
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Units</div>
+                    <div className="tabular-nums text-lg font-extrabold text-slate-900">418 kWh</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Due Date</div>
+                    <div className="tabular-nums text-sm font-bold text-slate-900">15th</div>
+                  </div>
+                </div>
+                <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                  “Your bill crossed into the 401–500 unit slab. Cutting 19 units next month drops you into a cheaper rate…”
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-slate-100 pt-4 text-center">
+                <FileText className="mx-auto mb-1.5 h-6 w-6 text-emerald-600" />
+                <p className="text-sm font-bold text-slate-800">
+                  Upload a bill photo to unlock your live explanation
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Or click <strong>View Sample Result</strong> on the left to preview.
+                </p>
+              </div>
             </div>
           )}
 
           {/* Saved History */}
           {isLoggedIn && billScans.length > 0 && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="mb-3 text-base font-bold text-slate-900">
-                Saved Bill History
-              </h3>
+              <h3 className="mb-3 text-base font-bold text-slate-900">Saved Bill History</h3>
               <div className="space-y-2.5">
                 {billScans.map((scan) => (
                   <div
@@ -556,7 +572,7 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
                     </button>
                     <button
                       onClick={() => onDeleteScan(scan.id)}
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                       title="Delete scan"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -571,4 +587,3 @@ export const BillScannerView: React.FC<BillScannerViewProps> = ({
     </div>
   );
 };
-

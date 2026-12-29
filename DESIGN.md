@@ -73,7 +73,10 @@ flowchart LR
 
 ### Design Direction (Figma-Inspired Studio Desk + Pastel Energy Blocks)
 - **Light Mode:** Clean warm-white studio desk (`#fafafa`) with `28px` drafting grid, crisp dark ink typography (`#111827`), and signature Figma pastel energy blocks — Amber (`#fff3c4`), Lime (`#dff9be`), and Lavender (`#ece4ff`).
-- **Dark Mode:** Deep studio charcoal canvas with translucent pastel-bordered dark energy tiles and vibrant accent spectrum bar (`#a259ff → #1abcfe → #0acf83 → #f59e0b → #ff7262`).
+- **Dark Mode:** Deep studio charcoal canvas (`#111312` / `#181b1a`) with translucent pastel-bordered dark energy tiles and animated spectrum accent bar (`#a259ff → #1abcfe → #0acf83 → #f59e0b → #ff7262`).
+- **Layout Shell:** Fixed `256px` left sidebar console on desktop (`lg+`) with active area context pill, workspace nav with subtitles, docked theme toggle & account card; compact top header + fixed bottom nav bar on mobile.
+- **Custom Brand Mark:** Geometric Home + Energy Spark SVG (`src/components/BrandIcon.tsx`) in a violet → emerald → teal gradient badge, matching the browser favicon.
+- **Motion & Hovers:** Slow `12s` spectrum bar shimmer, `-2px` smooth card-lift hover, subtle `scale(0.98)` tactile button press, `fade-up` tab transitions, and `prefers-reduced-motion` support.
 
 ### Component Patterns
 - **Cards:** `rounded-2xl`, subtle `shadow-sm`, crisp `1px` border (`border-slate-200`).

@@ -10,10 +10,15 @@ import {
   Check,
   Loader2,
   SlidersHorizontal,
+  Snowflake,
+  Utensils,
+  Lightbulb,
+  Home,
 } from 'lucide-react';
 import type { Appliance, ApplianceCategory } from '../types';
 import {
   APPLIANCE_PRESETS,
+  RESIDENTIAL_SLABS,
   calculateApplianceBill,
   formatPKR,
   getApplianceMonthlyUnits,
@@ -28,6 +33,7 @@ interface CalculatorViewProps {
   onUpdateAppliance: (item: Appliance) => Promise<void>;
   onDeleteAppliance: (id: string) => Promise<void>;
   onUpdateBudget: (budget: number) => Promise<void>;
+  onLoadSampleHome: () => void;
   onGoToSavings: () => void;
 }
 
@@ -50,6 +56,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   onUpdateAppliance,
   onDeleteAppliance,
   onUpdateBudget,
+  onLoadSampleHome,
   onGoToSavings,
 }) => {
   const [name, setName] = useState('');
@@ -62,6 +69,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState(monthlyBudget);
 
+  const hasSamplePreview = appliances.some((a) => a.id.startsWith('demo-'));
   const estimate = useMemo(() => calculateApplianceBill(appliances), [appliances]);
 
   const rankedAppliances = useMemo(() => {
@@ -70,8 +78,54 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
       .sort((a, b) => b.units - a.units);
   }, [appliances]);
 
+  // Next slab progress calculation
+  const nextSlabInfo = useMemo(() => {
+    const idx = RESIDENTIAL_SLABS.findIndex((s) => s.label === estimate.currentSlab.label);
+    const current = estimate.currentSlab;
+    if (current.max === Infinity || idx === -1) {
+      return { progress: 100, unitsLeft: 0, isMax: true, nextLabel: 'Top Slab' };
+    }
+    const span = current.max - current.min;
+    const progress = Math.min(100, Math.max(0, ((estimate.totalUnits - current.min) / span) * 100));
+    const unitsLeft = Math.max(0, Math.round((current.max - estimate.totalUnits) * 10) / 10);
+    const nextLabel = RESIDENTIAL_SLABS[idx + 1]?.label ?? 'Next slab';
+    return { progress, unitsLeft, isMax: false, nextLabel };
+  }, [estimate]);
+
+  // Circular budget ring math
   const overBudget = estimate.totalBill > monthlyBudget && monthlyBudget > 0;
-  const budgetPct = monthlyBudget > 0 ? Math.min(100, (estimate.totalBill / monthlyBudget) * 100) : 0;
+  const budgetPct =
+    monthlyBudget > 0 ? Math.min(100, Math.round((estimate.totalBill / monthlyBudget) * 100)) : 0;
+  const ringRadius = 26;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (budgetPct / 100) * ringCirc;
+
+  // Grouped Quick Add Presets
+  const groupedPresets = useMemo(
+    () => [
+      {
+        title: 'Cooling',
+        icon: Snowflake,
+        tone: 'text-sky-600 bg-sky-100',
+        items: APPLIANCE_PRESETS.filter((p) => p.category === 'Cooling'),
+      },
+      {
+        title: 'Kitchen',
+        icon: Utensils,
+        tone: 'text-amber-600 bg-amber-100',
+        items: APPLIANCE_PRESETS.filter((p) => p.category === 'Kitchen'),
+      },
+      {
+        title: 'Other',
+        icon: Lightbulb,
+        tone: 'text-emerald-600 bg-emerald-100',
+        items: APPLIANCE_PRESETS.filter(
+          (p) => p.category !== 'Cooling' && p.category !== 'Kitchen'
+        ),
+      },
+    ],
+    []
+  );
 
   const handleAddCustom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,37 +163,40 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Guest Banner */}
-      {!isLoggedIn && (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+    <div className="space-y-4">
+      {/* Preview Mode Banner */}
+      {hasSamplePreview && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <div>
               <div className="text-sm font-bold text-emerald-950">
-                Preview mode — sample Karachi home loaded
+                Sample Karachi Home preview loaded
               </div>
               <p className="text-xs text-emerald-800">
-                Try editing appliances right away! Sign in to save your home setup to Supabase.
+                Preview data is NOT saved to your account. Add your own appliances to save them in Supabase.
               </p>
             </div>
           </div>
-          <button
-            onClick={onOpenAuth}
-            className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
-          >
-            Login to Save
-          </button>
+          {!isLoggedIn && (
+            <button
+              onClick={onOpenAuth}
+              className="shrink-0 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              Login to Save
+            </button>
+          )}
         </div>
       )}
 
-      {/* Summary KPI Row */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:col-span-2 lg:col-span-1">
+      {/* KPI Row: Green Bill Card + White/Dark Units & Budget Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Green Bill Card */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-600/20 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-5 text-white shadow-sm sm:col-span-2 lg:col-span-1">
           <div className="bg-hero-pattern pointer-events-none absolute inset-0" />
-          <div className="relative flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-emerald-100">
+          <div className="relative flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-100">
             <span>Estimated Monthly Bill</span>
-            <Zap className="h-4 w-4 text-amber-300" fill="currentColor" />
+            <Zap className="h-4 w-4 text-lime-300" fill="currentColor" />
           </div>
           <div className="relative tabular-nums mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {formatPKR(estimate.totalBill)}
@@ -149,96 +206,154 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           </div>
         </div>
 
-        <div className="pastel-lime card-lift rounded-2xl border p-5 shadow-sm">
-          <div className="pastel-label flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-lime-900/75">
-            <span>Monthly Units &amp; Slab</span>
-            <Gauge className="h-4 w-4 text-emerald-700" />
+        {/* White/Dark Units & Slab Card with Slab Progress Bar */}
+        <div className="hover-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Monthly Units &amp; Slab
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+              <Gauge className="h-4 w-4" />
+            </div>
           </div>
-          <div className="pastel-value tabular-nums mt-2 font-display text-3xl font-extrabold text-slate-900">
-            {estimate.totalUnits} <span className="text-base font-semibold opacity-70">kWh</span>
+          <div className="tabular-nums mt-1.5 font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
+            {estimate.totalUnits} <span className="text-sm font-semibold text-slate-500">kWh</span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-700">
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
               {estimate.currentSlab.label}
             </span>
-            <span className="tabular-nums font-medium">~Rs. {estimate.effectiveRate}/unit</span>
+            <span className="tabular-nums">~Rs. {estimate.effectiveRate}/unit</span>
+          </div>
+          {/* Slab progress bar */}
+          <div className="mt-3">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                style={{ width: `${nextSlabInfo.progress}%` }}
+                className={`h-full rounded-full transition-all duration-300 ${
+                  nextSlabInfo.isMax
+                    ? 'bg-rose-500'
+                    : nextSlabInfo.progress >= 80
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+              />
+            </div>
+            <div className="mt-1 text-[11px] font-medium text-slate-500">
+              {nextSlabInfo.isMax
+                ? 'Currently in the highest residential slab'
+                : `${nextSlabInfo.unitsLeft} units left before ${nextSlabInfo.nextLabel}`}
+            </div>
           </div>
         </div>
 
-        <div className="pastel-lavender card-lift rounded-2xl border p-5 shadow-sm">
-          <div className="pastel-label flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-violet-900/75">
-            <span>Monthly Budget</span>
-            {!editingBudget ? (
-              <button
-                onClick={() => {
-                  setBudgetDraft(monthlyBudget);
-                  setEditingBudget(true);
-                }}
-                className="text-emerald-700 hover:underline"
-              >
-                Edit
-              </button>
-            ) : (
-              <button
-                onClick={saveBudget}
-                className="inline-flex items-center gap-1 font-bold text-emerald-700"
-              >
-                <Check className="h-3.5 w-3.5" /> Save
-              </button>
-            )}
-          </div>
-
-          {editingBudget ? (
-            <input
-              type="number"
-              value={budgetDraft}
-              onChange={(e) => setBudgetDraft(Number(e.target.value))}
-              className="mt-2 w-full rounded-lg border border-emerald-400 px-2.5 py-1.5 text-xl font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-          ) : (
-            <div className="mt-2 font-display text-3xl font-extrabold text-slate-900">
-              {formatPKR(monthlyBudget)}
+        {/* White/Dark Budget Card with Circular Progress Ring */}
+        <div className="hover-card flex items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Monthly Budget
+              </span>
+              {!editingBudget ? (
+                <button
+                  onClick={() => {
+                    setBudgetDraft(monthlyBudget);
+                    setEditingBudget(true);
+                  }}
+                  className="text-xs font-bold text-emerald-700 hover:underline"
+                >
+                  Edit
+                </button>
+              ) : (
+                <button
+                  onClick={saveBudget}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"
+                >
+                  <Check className="h-3.5 w-3.5" /> Save
+                </button>
+              )}
             </div>
-          )}
 
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              style={{ width: `${budgetPct}%` }}
-              className={`h-full rounded-full transition-all ${
-                overBudget ? 'bg-rose-500' : 'bg-emerald-500'
-              }`}
-            />
-          </div>
-          <div className="mt-1.5 text-xs font-medium">
-            {overBudget ? (
-              <span className="inline-flex items-center gap-1 text-rose-600">
-                <AlertCircle className="h-3.5 w-3.5" />
-                {formatPKR(estimate.totalBill - monthlyBudget)} over budget
-              </span>
+            {editingBudget ? (
+              <input
+                type="number"
+                value={budgetDraft}
+                onChange={(e) => setBudgetDraft(Number(e.target.value))}
+                className="mt-2 w-full rounded-lg border border-emerald-400 px-2.5 py-1.5 text-lg font-bold outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
             ) : (
-              <span className="text-emerald-700">
-                {formatPKR(Math.max(0, monthlyBudget - estimate.totalBill))} remaining under budget
-              </span>
+              <div className="tabular-nums mt-1.5 font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
+                {formatPKR(monthlyBudget)}
+              </div>
             )}
+
+            <div className="mt-1.5 text-xs font-medium">
+              {overBudget ? (
+                <span className="inline-flex items-center gap-1 text-rose-600">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {formatPKR(estimate.totalBill - monthlyBudget)} over budget
+                </span>
+              ) : (
+                <span className="text-emerald-700">
+                  {formatPKR(Math.max(0, monthlyBudget - estimate.totalBill))} remaining
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Circular Progress Ring */}
+          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+            <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+              <circle
+                cx="32"
+                cy="32"
+                r={ringRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="6"
+                className="text-slate-100"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r={ringRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={ringOffset}
+                className={`transition-all duration-500 ${
+                  overBudget ? 'text-rose-500' : 'text-emerald-500'
+                }`}
+              />
+            </svg>
+            <span
+              className={`tabular-nums absolute text-xs font-extrabold ${
+                overBudget ? 'text-rose-600' : 'text-slate-900'
+              }`}
+            >
+              {budgetPct}%
+            </span>
           </div>
         </div>
       </div>
 
       {/* Main Split */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Appliance List */}
-        <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left: Appliance List + Breakdown */}
+        <div className="space-y-4 lg:col-span-7">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Your Home Appliances</h2>
-                <p className="text-sm text-slate-500">
-                  Adjust hours/day or toggle appliances to preview live bill changes.
+                <p className="text-xs text-slate-500">
+                  Adjust hours or quantity to preview live bill changes.
                 </p>
               </div>
               <button
                 onClick={onGoToSavings}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-200"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200"
               >
                 <Flame className="h-3.5 w-3.5 text-amber-600" />
                 See Top Savings
@@ -246,22 +361,34 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
             </div>
 
             {rankedAppliances.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-                <SlidersHorizontal className="mx-auto mb-2 h-8 w-8 text-slate-400" />
-                <p className="font-semibold text-slate-700">No appliances added yet</p>
-                <p className="mt-1 text-sm text-slate-500">
-                  Use the quick presets on the right to build your home bill estimate.
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                  <Home className="h-6 w-6" />
+                </div>
+                <p className="font-bold text-slate-900">No appliances added yet</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
+                  Start with a realistic preview or pick items from Quick Add on the right.
+                </p>
+                <button
+                  onClick={onLoadSampleHome}
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Load Sample Karachi Home
+                </button>
+                <p className="mt-2 text-[11px] text-slate-400">
+                  Preview only — not saved to your account.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {rankedAppliances.map(({ appliance: a, units }) => {
                   const share =
                     estimate.totalUnits > 0 ? Math.round((units / estimate.totalUnits) * 100) : 0;
                   return (
                     <div
                       key={a.id}
-                      className={`rounded-xl border p-4 transition ${
+                      className={`hover-card rounded-xl border p-3.5 transition ${
                         a.is_active
                           ? 'border-slate-200 bg-white'
                           : 'border-slate-100 bg-slate-50 opacity-60'
@@ -279,7 +406,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-slate-900">{a.name}</span>
+                              <span className="text-sm font-bold text-slate-900">{a.name}</span>
                               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                                 {a.category}
                               </span>
@@ -292,16 +419,16 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
 
                         <div className="flex items-center gap-3">
                           <div className="text-right">
-                            <div className="text-sm font-bold text-slate-900">
+                            <div className="tabular-nums text-sm font-bold text-slate-900">
                               {units.toFixed(1)} kWh
                             </div>
-                            <div className="text-[11px] font-medium text-emerald-700">
-                              {share}% of usage
+                            <div className="text-[11px] font-semibold text-emerald-700">
+                              {share}% share
                             </div>
                           </div>
                           <button
                             onClick={() => onDeleteAppliance(a.id)}
-                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                             title="Remove appliance"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -309,12 +436,13 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         </div>
                       </div>
 
-                      {/* Controls */}
-                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-2.5 sm:grid-cols-2">
                         <div>
                           <div className="mb-1 flex justify-between text-xs text-slate-600">
                             <span>Hours / day</span>
-                            <span className="font-bold text-slate-900">{a.hours_per_day} hrs</span>
+                            <span className="tabular-nums font-bold text-slate-900">
+                              {a.hours_per_day} hrs
+                            </span>
                           </div>
                           <input
                             type="range"
@@ -334,7 +462,9 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
                         <div>
                           <div className="mb-1 flex justify-between text-xs text-slate-600">
                             <span>Quantity</span>
-                            <span className="font-bold text-slate-900">{a.quantity}</span>
+                            <span className="tabular-nums font-bold text-slate-900">
+                              {a.quantity}
+                            </span>
                           </div>
                           <input
                             type="range"
@@ -360,94 +490,97 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
           </div>
 
           {/* Bill Breakdown */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h3 className="mb-3 text-base font-bold text-slate-900">
-              How Your Bill Adds Up
-            </h3>
-            <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between text-slate-700">
-                <span>Base energy charges ({estimate.totalUnits} kWh across slabs)</span>
-                <span className="font-semibold">{formatPKR(estimate.energyCharges)}</span>
-              </div>
-              <div className="flex justify-between text-slate-700">
-                <span>Est. Fuel Price Adjustment (FPA/QTA)</span>
-                <span className="font-semibold">{formatPKR(estimate.fuelAdjustment)}</span>
-              </div>
-              <div className="flex justify-between text-slate-700">
-                <span>Fixed charges</span>
-                <span className="font-semibold">{formatPKR(estimate.fixedCharges)}</span>
-              </div>
-              <div className="flex justify-between text-slate-700">
-                <span>Electricity duty & GST (17% illustrative)</span>
-                <span className="font-semibold">
-                  {formatPKR(estimate.electricityDuty + estimate.gst)}
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-extrabold text-slate-900">
-                <span>Estimated Total</span>
-                <span className="text-emerald-700">{formatPKR(estimate.totalBill)}</span>
+          {estimate.totalUnits > 0 && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+              <h3 className="mb-3 text-base font-bold text-slate-900">How Your Bill Adds Up</h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between text-slate-700">
+                  <span>Base energy ({estimate.totalUnits} kWh across slabs)</span>
+                  <span className="tabular-nums font-semibold">
+                    {formatPKR(estimate.energyCharges)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-slate-700">
+                  <span>Est. Fuel Price Adjustment (FPA/QTA)</span>
+                  <span className="tabular-nums font-semibold">
+                    {formatPKR(estimate.fuelAdjustment)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-slate-700">
+                  <span>Fixed charges</span>
+                  <span className="tabular-nums font-semibold">
+                    {formatPKR(estimate.fixedCharges)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-slate-700">
+                  <span>Electricity duty &amp; GST (17% illustrative)</span>
+                  <span className="tabular-nums font-semibold">
+                    {formatPKR(estimate.electricityDuty + estimate.gst)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-extrabold text-slate-900">
+                  <span>Estimated Total</span>
+                  <span className="tabular-nums text-emerald-700">
+                    {formatPKR(estimate.totalBill)}
+                  </span>
+                </div>
               </div>
             </div>
-
-            {estimate.slabBreakdown.length > 0 && (
-              <div className="mt-5">
-                <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Slab Breakdown
-                </div>
-                <div className="space-y-2">
-                  {estimate.slabBreakdown.map((slab) => (
-                    <div key={slab.label} className="flex items-center gap-3 text-xs">
-                      <span className="w-28 shrink-0 font-medium text-slate-600">
-                        {slab.label}
-                      </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          style={{
-                            width: `${Math.min(100, (slab.units / estimate.totalUnits) * 100)}%`,
-                          }}
-                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600"
-                        />
-                      </div>
-                      <span className="w-20 shrink-0 text-right font-bold text-slate-800">
-                        {formatPKR(slab.cost)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* Right: Quick Presets + Add Custom */}
-        <div className="space-y-6 lg:col-span-5">
-          {/* Quick Presets */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 className="mb-1 text-base font-bold text-slate-900">Quick Add Common Items</h3>
-            <p className="mb-3 text-xs text-slate-500">
-              Tap to add realistic Pakistani household appliances.
+        {/* Right: Grouped Quick Add + Custom Form */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+            <h3 className="text-base font-bold text-slate-900">Quick Add Appliances</h3>
+            <p className="mb-4 text-xs text-slate-500">
+              Tap any chip to add common Pakistani home items.
             </p>
-            <div className="flex flex-wrap gap-2">
-              {APPLIANCE_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  disabled={adding}
-                  onClick={() => handleQuickAdd(preset)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {preset.name}
-                </button>
-              ))}
+
+            <div className="space-y-4">
+              {groupedPresets.map((group) => {
+                const Icon = group.icon;
+                return (
+                  <div key={group.title}>
+                    <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <span
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded-md ${group.tone}`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      {group.title}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {group.items.map((preset) => (
+                        <button
+                          key={preset.name}
+                          disabled={adding}
+                          onClick={() => handleQuickAdd(preset)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"
+                        >
+                          <Plus className="h-3 w-3 shrink-0" />
+                          <span>{preset.name}</span>
+                          <span className="rounded bg-white px-1 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">
+                            {preset.watts}W
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Custom Add Form */}
           <form
             onSubmit={handleAddCustom}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm"
           >
-            <h3 className="mb-3 text-base font-bold text-slate-900">Add Custom Appliance</h3>
+            <div className="mb-3 flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-emerald-600" />
+              <h3 className="text-base font-bold text-slate-900">Add Custom Appliance</h3>
+            </div>
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
@@ -533,7 +666,7 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
               <button
                 type="submit"
                 disabled={adding}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
               >
                 {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Add Appliance
@@ -545,4 +678,3 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({
     </div>
   );
 };
-
